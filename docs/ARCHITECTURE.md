@@ -1,0 +1,81 @@
+# Architecture
+
+Functional core, imperative shell. Every protocol decision is a pure function over bytes; hardware access sits
+behind two small ports, each with a real adapter, an in-memory double and one contract suite run against both.
+
+```
+ SidelitApp (SwiftUI + AppKit)      sidelit CLI
+        │                               │
+        └──────────── SidelitKit ───────┘     displays, routes, per-display command queue (shell)
+                          │
+          ┌───────────────┼────────────────┐
+   DPCDBus port      I2CBus port      DisplayCatalog port      (hardware boundary)
+   (MST sideband)    (direct DDC)     (screens ↔ services)
+          │               │                │
+   IODPDevice*       IOAVService*      CoreGraphics + IORegistry   (private IOKit, resolved with dlsym)
+                          │
+                    SidelitCore  — pure: DDC/CI packets, sideband framing + CRCs, LINK_ADDRESS parsing,
+                                   route choice, coalescing policy, value mapping
+```
+
+## Decisions
+
+### D1. Native Swift, not a web shell
+Options: Swift + SwiftUI/AppKit; Tauri; Electron. A menu bar utility must start instantly and idle at ~0% CPU
+and a few MB. Only native meets that, and the hardware calls are C APIs anyway. **Swift 6, strict concurrency,
+SwiftPM** (no Xcode project: reproducible command-line builds, same as Limitwen).
+
+### D2. Reaching the monitor: three routes, tried in order
+1. **Direct DDC** — `IOAVServiceWriteI2C/ReadI2C` at 0x37. What MonitorControl/m1ddc do; works when the monitor
+   is connected without an MST hub.
+2. **Sideband tunnel** — DPCD writes of `REMOTE_I2C_WRITE/READ` to the hub's downstream port. Works behind
+   Synaptics-style MST hubs that drop plain DDC.
+3. **Unsupported** — shown truthfully with a reason; no silent software dimming in v1.
+
+Alternatives considered: only the tunnel (loses direct-connected users); enabling MST mode on the hub (drops
+the video link — rejected as unsafe); dock firmware changes (out of scope, risky).
+The route is chosen once per display by a probe (a VCP 0x10 read) and cached until the display set changes.
+
+### D3. Private APIs are resolved at runtime
+`IOAVService*` and `IODPDevice*` are unexported in SDK headers. We resolve them with `dlsym` at startup into a
+`PrivateIOKit` value that is either complete or absent. If absent (a future macOS removes them), the app shows
+"This version of macOS isn't supported yet" and never crashes. No other code knows these symbols exist.
+
+### D4. Safety envelope for DPCD
+Writes are restricted by type: the DPCD adapter accepts only `DOWN_REQ` (0x1000…) and the `DOWN_REP_MSG_RDY`
+acknowledge bit in 0x2003. Any other address is unrepresentable in the port's API, so the app cannot
+accidentally reconfigure the hub.
+
+### D5. Matching screens to hardware services
+Options: (a) IORegistry parent paths; (b) EDID identity (vendor, product, serial) from the service vs.
+`CGDisplayVendorNumber/ModelNumber/SerialNumber`; (c) order of enumeration. (c) is wrong with two monitors.
+(a) is undocumented and changes between macOS releases. **(b)**, with the IORegistry location
+(`dispext0`, `dispext1`…) as a tiebreak for identical twin monitors.
+
+### D6. Concurrency: one serial queue per display, latest value wins
+DDC transactions take ~40–60 ms; a slider emits 60+ values a second. Options: send every value (lags seconds
+behind); debounce (feels late); **coalesce** — while a write is in flight keep only the newest pending value,
+send it as soon as the bus is free. Implemented as an `actor DisplayChannel` per display; the coalescing rule
+itself is a pure function in the core with its own tests.
+
+### D7. Brightness keys
+Options: `CGEventTap` on `NX_SYSDEFINED` aux-control events (needs Accessibility; proven by MonitorControl);
+global hotkeys via Carbon (can't see media keys); IOHID seizing (needs Input Monitoring, more invasive).
+**CGEventTap**, enabled only when the user turns keys on, so a fresh install asks for no permissions. The key
+acts on the display under the pointer; the built-in display is passed through untouched.
+
+### D8. HUD
+Options: Apple's private OSD framework (fragile, changes across releases); **a custom non-activating
+`NSPanel`** styled with system materials. Chosen: custom panel — stable, accessible, ours to test.
+
+### D9. State and persistence
+`UserDefaults` for preferences only (keys on/off, step size, launch at login via `SMAppService`). Monitor values
+are never cached as truth: they are read from hardware when shown.
+
+## Testing strategy
+- Core: Swift Testing, table-driven and property tests (CRC vectors, packet round-trips, chunking).
+- Ports: a **simulated MST hub** (`SimulatedHub`) that parses real sideband frames and forwards DDC/CI to a
+  `SimulatedMonitor`; a `SimulatedI2C` for direct DDC. One contract suite per port runs against the double,
+  and against real hardware when `SIDELIT_HARDWARE=1`.
+- Shell: acceptance tests drive `SidelitKit` and the CLI over the doubles.
+- UI: built app is walked by hand on real hardware for each UI task (documented in the PR/commit).

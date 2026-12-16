@@ -79,3 +79,16 @@ are never cached as truth: they are read from hardware when shown.
   and against real hardware when `MDB_HARDWARE=1`.
 - Shell: acceptance tests drive `BrightnessKit` and the CLI over the doubles.
 - UI: built app is walked by hand on real hardware for each UI task (documented in the PR/commit).
+
+### D10. Detecting sideband replies (found on real hardware)
+The first hardware run of the contract failed, and the prototype tool had failed at random. Measured causes:
+1. The DOWN_REP window keeps its last contents after acknowledgement, so the window alone can't say "new".
+2. The reply-ready flag (DPCD 0x2003 bit 4) is sometimes already cleared when we look: macOS's display
+   coprocessor services the same interrupt. A reply was seen in the window with the flag down.
+3. Frames with a bad checksum are answered with NAK / CRC_FAILURE, not ignored.
+
+Options: trust the flag (loses replies); trust window changes (stale and late chunks look new); **accept a
+chunk only when it is new by either signal AND decodes with valid CRCs, carries our sequence bit and answers
+this request type**, alternating sequence bits per request and retrying with the other bit on timeout.
+Implemented as the pure `SidebandExchange` state machine; the simulated hub reproduces all three behaviours
+(`loseReadyFlags()`), and the same contract passes on the simulator and on the real dock (5/5 runs).

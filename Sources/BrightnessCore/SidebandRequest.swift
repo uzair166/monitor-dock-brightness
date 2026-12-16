@@ -53,6 +53,10 @@ public struct SidebandRequest: Sendable {
         return isFromThisRequest(&reader)
     }
 
+    func answers(replyType: UInt8?) -> Bool {
+        replyType.map { $0 & 0x7F == kind.rawValue } ?? false
+    }
+
     private func isFromThisRequest(_ reader: inout ByteReader) -> Bool {
         guard reader.read() == kind.rawValue else { return false }
         guard let port else { return true }

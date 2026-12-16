@@ -18,7 +18,8 @@ New tasks are added as they are discovered.
 ## Phase 2 — Hardware boundary (ports + doubles + contracts)
 - [x] T9 DPCD port + simulated MST hub double + contract suite
 - [ ] T10 Direct I2C port (for monitors not behind a hub) + double + contract suite
-- [ ] T11 Real adapters over the private IOKit calls (resolved at runtime, fail closed)
+- [x] T11 Real sideband adapter over the private IOKit calls (resolved at runtime, fail closed); contract passes on real dock
+- [x] T11a Reply detection robust to stale window and lost ready flag (D10), SidebandTunnel shell
 - [ ] T12 Display discovery: match hardware services to screens (EDID identity)
 - [ ] T13 Route selection: direct DDC first, MST tunnel second, software dimming last
 - [ ] T14 Serial per-display command queue: latest value wins, bounded retries, timeouts

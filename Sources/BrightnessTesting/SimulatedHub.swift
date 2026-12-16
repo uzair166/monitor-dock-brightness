@@ -3,12 +3,16 @@ import BrightnessKit
 import os
 
 /// An in-memory MST hub that speaks real sideband frames, modelled on a Synaptics hub in single-stream mode:
-/// it ignores frames with bad checksums, answers LINK_ADDRESS and REMOTE_I2C requests, splits replies into
-/// 48-byte chunks delivered one per acknowledgement, and keeps a chunk in the window until it is acknowledged.
+/// it rejects frames with bad checksums (NAK, CRC_FAILURE), answers LINK_ADDRESS and REMOTE_I2C requests, splits replies into
+/// 48-byte chunks delivered one per acknowledgement. Like the real hub, the window keeps its last contents
+/// after acknowledgement, and the ready flag can be lost (macOS may clear it first; `loseReadyFlags`).
 public final class SimulatedHub: SidebandBus {
     private struct State {
         var monitors: [HubPort: SimulatedMonitor]
         var pendingChunks: [[UInt8]] = []
+        var window: [UInt8] = Array(repeating: 0, count: 48)
+        var ready = false
+        var loseReadyFlags = false
         var requestsSeen = 0
         var failNextSends = 0
     }
@@ -23,6 +27,9 @@ public final class SimulatedHub: SidebandBus {
 
     public var requestsSeen: Int { state.withLock { $0.requestsSeen } }
 
+    /// Simulates macOS servicing the reply interrupt first: the ready flag never stays up.
+    public func loseReadyFlags() { state.withLock { $0.loseReadyFlags = true } }
+
     /// Makes the next `count` sends fail like a transient AUX error.
     public func failNextSends(_ count: Int) { state.withLock { $0.failNextSends = count } }
 
@@ -33,27 +40,38 @@ public final class SimulatedHub: SidebandBus {
                 return true
             }
             state.requestsSeen += 1
-            guard let chunk = SidebandFrame.decodeChunk(frame), chunk.starts, chunk.ends,
-                  let reply = Self.reply(to: Array(chunk.body), monitors: state.monitors) else { return false }
+            guard let chunk = SidebandFrame.decodeChunk(frame), chunk.starts, chunk.ends else {
+                guard frame.count > 3 else { return false }
+                state.pendingChunks = Self.chunks(of: Self.crcFailure(requestType: frame[3]),
+                                                  sequence: frame[2] & 0x10 != 0 ? .one : .zero)
+                Self.deliverNext(&state)
+                return false
+            }
+            guard let reply = Self.reply(to: Array(chunk.body), monitors: state.monitors) else { return false }
             state.pendingChunks = Self.chunks(of: reply, sequence: chunk.sequence)
+            Self.deliverNext(&state)
             return false
         }
         if failed { throw .io(code: -1) }
     }
 
-    public func replyReady() throws(BusError) -> Bool { state.withLock { !$0.pendingChunks.isEmpty } }
+    public func replyReady() throws(BusError) -> Bool { state.withLock { $0.ready } }
 
-    public func readReply() throws(BusError) -> [UInt8] {
-        state.withLock { state in
-            let chunk = state.pendingChunks.first ?? []
-            return chunk + Array(repeating: 0, count: Self.window - chunk.count)
-        }
-    }
+    public func readReply() throws(BusError) -> [UInt8] { state.withLock { $0.window } }
 
     public func acknowledgeReply() throws(BusError) {
         state.withLock { state in
-            if !state.pendingChunks.isEmpty { state.pendingChunks.removeFirst() }
+            guard state.ready || state.loseReadyFlags else { return }
+            state.ready = false
+            Self.deliverNext(&state)
         }
+    }
+
+    private static func deliverNext(_ state: inout State) {
+        guard !state.pendingChunks.isEmpty else { return }
+        let chunk = state.pendingChunks.removeFirst()
+        state.window = chunk + Array(repeating: 0, count: window - chunk.count)
+        state.ready = !state.loseReadyFlags
     }
 
     private static func reply(to body: [UInt8], monitors: [HubPort: SimulatedMonitor]) -> [UInt8]? {
@@ -80,6 +98,11 @@ public final class SimulatedHub: SidebandBus {
         default:
             return nil
         }
+    }
+
+    /// What a real Synaptics hub sends for a frame with a bad checksum: NAK, zero GUID, reason CRC_FAILURE.
+    private static func crcFailure(requestType: UInt8) -> [UInt8] {
+        [0x80 | requestType] + Array(repeating: 0, count: 16) + [0x03, 0x00]
     }
 
     private static func linkAddressReply(ports: [HubPort]) -> [UInt8] {

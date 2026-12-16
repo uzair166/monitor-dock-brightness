@@ -16,7 +16,7 @@ New tasks are added as they are discovered.
 - [x] T8 REMOTE_I2C_READ / REMOTE_I2C_WRITE bodies and reply parsing
 
 ## Phase 2 — Hardware boundary (ports + doubles + contracts)
-- [ ] T9 DPCD port + simulated MST hub double + contract suite
+- [x] T9 DPCD port + simulated MST hub double + contract suite
 - [ ] T10 Direct I2C port (for monitors not behind a hub) + double + contract suite
 - [ ] T11 Real adapters over the private IOKit calls (resolved at runtime, fail closed)
 - [ ] T12 Display discovery: match hardware services to screens (EDID identity)

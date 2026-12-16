@@ -15,10 +15,14 @@ public enum SidebandFrame {
     /// A single-chunk request to the directly attached hub. Bodies are built by `SidebandRequest`, which keeps
     /// them within one chunk.
     static func encode(body: [UInt8], sequence: SequenceBit) -> [UInt8] {
+        encodeChunk(body: body, sequence: sequence, starts: true, ends: true)
+    }
+
+    public static func encodeChunk(body: [UInt8], sequence: SequenceBit, starts: Bool, ends: Bool) -> [UInt8] {
         var header: [UInt8] = [
             directHubLinkCount,
             UInt8(body.count + 1),
-            startOfMessage | endOfMessage | (sequence == .one ? 0x10 : 0),
+            (starts ? startOfMessage : 0) | (ends ? endOfMessage : 0) | (sequence == .one ? 0x10 : 0),
         ]
         header[2] |= headerChecksum(header)
         return header + body + [bodyChecksum(body)]
@@ -58,13 +62,14 @@ public enum SidebandFrame {
         return UInt8(remainder & 0xFF)
     }
 
-    struct Chunk {
-        let body: ArraySlice<UInt8>
-        let starts: Bool
-        let ends: Bool
+    public struct Chunk: Sendable {
+        public let body: ArraySlice<UInt8>
+        public let starts: Bool
+        public let ends: Bool
+        public let sequence: SequenceBit
     }
 
-    static func decodeChunk(_ bytes: [UInt8]) -> Chunk? {
+    public static func decodeChunk(_ bytes: [UInt8]) -> Chunk? {
         guard let first = bytes.first else { return nil }
         let headerLength = 1 + Int(first >> 4) / 2 + 2
         guard bytes.count >= headerLength else { return nil }
@@ -75,7 +80,8 @@ public enum SidebandFrame {
         guard messageLength >= 1, headerLength + messageLength <= bytes.count else { return nil }
         let body = bytes[headerLength..<(headerLength + messageLength - 1)]
         guard bodyChecksum(Array(body)) == bytes[headerLength + messageLength - 1] else { return nil }
-        return Chunk(body: body, starts: flags & startOfMessage != 0, ends: flags & endOfMessage != 0)
+        return Chunk(body: body, starts: flags & startOfMessage != 0, ends: flags & endOfMessage != 0,
+                     sequence: flags & 0x10 != 0 ? .one : .zero)
     }
 }
 

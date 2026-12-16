@@ -80,3 +80,10 @@ extension CommandTests {
         #expect(scale.raw(50, steppedBy: 5) == 50)
     }
 }
+
+extension CommandTests {
+    @Test(arguments: [(36.0, UInt16(18)), (36.9, 18), (37.0, 19), (0.4, 0), (99.9, 50), (150, 50), (-3, 0)])
+    func mapsSliderPercentagesToTheNearestUnit(percent: Double, raw: UInt16) {
+        #expect(VCPScale(maximum: 50).raw(fromSlider: percent) == raw)
+    }
+}

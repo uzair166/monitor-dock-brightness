@@ -27,3 +27,11 @@ public struct NoPause: Pause {
     public init() {}
     public func pause(microseconds: UInt32) {}
 }
+
+/// A clock where sleeping takes no time, for tests that go through `MonitorController` pacing.
+public final class InstantClock: MonitorClock, @unchecked Sendable {
+    private let lock = OSAllocatedUnfairLock(initialState: ContinuousClock.now)
+    public init() {}
+    public var now: ContinuousClock.Instant { lock.withLock { $0 } }
+    public func sleep(for duration: Duration) { lock.withLock { $0 += duration } }
+}

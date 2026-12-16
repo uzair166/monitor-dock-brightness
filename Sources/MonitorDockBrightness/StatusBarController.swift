@@ -1,4 +1,5 @@
 import AppKit
+import BrightnessKit
 import SwiftUI
 
 /// Owns the menu bar item and its popover (ARCHITECTURE D11: AppKit status item, SwiftUI content).
@@ -7,12 +8,13 @@ final class StatusBarController: NSObject {
     private let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
     private let popover = NSPopover()
     private var visibility: NSKeyValueObservation?
+    let model = DisplaysModel(catalog: SystemDisplayCatalog())
 
     override init() {
         super.init()
         popover.behavior = .transient
         popover.animates = true
-        popover.contentViewController = NSHostingController(rootView: PopoverView())
+        popover.contentViewController = NSHostingController(rootView: PopoverView(model: model))
         if let button = item.button {
             button.image = NSImage(systemSymbolName: "sun.max", accessibilityDescription: "Monitor Dock Brightness")
             button.target = self

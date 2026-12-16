@@ -91,6 +91,12 @@ public struct VCPScale: Sendable {
 
     public func clamp(raw: Int) -> UInt16 { UInt16(max(0, min(raw, Int(maximum)))) }
 
+    /// A slider position (0–100, fractional) to the nearest unit of this range.
+    public func raw(fromSlider percent: Double) -> UInt16 {
+        guard percent.isFinite else { return 0 }
+        return clamp(raw: Int((min(max(percent, 0), 100) / 100 * Double(maximum)).rounded()))
+    }
+
     /// Moves `raw` by `percentPoints` of the range, as a whole number of units (at least one), so a step up
     /// followed by the same step down returns exactly to where it started.
     public func raw(_ raw: UInt16, steppedBy percentPoints: Int) -> UInt16 {

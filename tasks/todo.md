@@ -22,7 +22,7 @@ New tasks are added as they are discovered.
 - [x] T11a Reply detection robust to stale window and lost ready flag (D10), SidebandTunnel shell
 - [x] T12 Display discovery: match hardware services to screens (EDID identity)
 - [x] T13 Route selection: direct DDC first, MST tunnel second, software dimming last
-- [ ] T14 Serial per-display command queue: latest value wins, bounded retries, timeouts
+- [x] T14 Serial per-display command queue: latest value wins, bounded retries, timeouts
 
 ## Phase 3 — CLI
 - [ ] T15 `monitor-dock-brightness` CLI (list / get / set / chg), tested end to end over doubles

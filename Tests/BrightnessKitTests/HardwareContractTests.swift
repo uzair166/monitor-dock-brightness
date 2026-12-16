@@ -1,4 +1,5 @@
 import Foundation
+import os
 import Testing
 import BrightnessCore
 import BrightnessKit
@@ -48,5 +49,48 @@ extension HardwareCatalogTests {
         let link = try #require(try? result?.get())
         #expect(link.route == .hub(HubPort(1)))
         print("probe took \(elapsed)")
+    }
+}
+
+extension HardwareCatalogTests {
+    @Test func aSixtyHertzDragEndsOnItsLastValueQuickly() async throws {
+        let external = try #require(SystemDisplayCatalog().displays().first { !$0.isBuiltIn })
+        let link = try MonitorLink.probe(external).get()
+        let writes = OSAllocatedUnfairLock(initialState: 0)
+        let counting = CountingChannel(inner: link, writes: writes)
+        let failures = OSAllocatedUnfairLock(initialState: [String]())
+        let controller = MonitorController(channel: counting) { code, error in
+            failures.withLock { $0.append("\(error)") }
+        }
+        let original = try await controller.read(.brightness).current
+        let clock = ContinuousClock()
+        let values = (0...30).map { UInt16(10 + $0) }
+        for value in values {
+            controller.set(.brightness, value)
+            try await Task.sleep(for: .milliseconds(16))
+        }
+        let lastSet = clock.now
+        await controller.settle()
+        let tail = clock.now - lastSet
+        let final = try await controller.read(.brightness).current
+        controller.set(.brightness, original)
+        await controller.settle()
+        print("drag: \(values.count) values, \(writes.withLock { $0 }) writes, last value applied \(tail) after release, read back \(final), failures \(failures.withLock { $0 })")
+        #expect(final == values.last)
+        #expect(tail < .milliseconds(250), "one paced gap plus one write")
+    }
+}
+
+final class CountingChannel: MonitorChannel {
+    let inner: any MonitorChannel
+    let writes: OSAllocatedUnfairLock<Int>
+    init(inner: any MonitorChannel, writes: OSAllocatedUnfairLock<Int>) {
+        self.inner = inner
+        self.writes = writes
+    }
+    func read(_ code: VCPCode) throws(TunnelError) -> VCPValue { try inner.read(code) }
+    func write(_ code: VCPCode, _ value: UInt16) throws(TunnelError) {
+        writes.withLock { $0 += 1 }
+        try inner.write(code, value)
     }
 }

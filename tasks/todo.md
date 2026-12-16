@@ -40,7 +40,7 @@ New tasks are added as they are discovered.
 - [x] T23 Popover: live display list with brightness slider
 - [x] T24 Popover: contrast / volume, unsupported states, errors that lead to an action
 - [x] T25 Brightness keys: media-key capture, display under the pointer
-- [ ] T26 HUD
+- [x] T26 HUD
 - [ ] T26a Volume keys → monitor speakers (VCP 0x62, mute 0x8D)
 - [ ] T26b Fine steps (⌥⇧) and all-displays (⌥) modifiers
 - [ ] T26c Sync with the Mac's brightness (owner request, later): a Settings checkbox "Match the Mac's brightness".

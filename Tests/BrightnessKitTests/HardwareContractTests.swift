@@ -38,3 +38,15 @@ struct HardwareCatalogTests {
         #expect(try SidebandTunnel(bus: bus).read(.brightness, port: HubPort(1)).maximum > 0)
     }
 }
+
+extension HardwareCatalogTests {
+    @Test func probeChoosesTheHubRouteForTheMonitorBehindTheDock() throws {
+        let external = try #require(SystemDisplayCatalog().displays().first { !$0.isBuiltIn })
+        let clock = ContinuousClock()
+        var result: Result<MonitorLink, Unreachable>?
+        let elapsed = clock.measure { result = MonitorLink.probe(external) }
+        let link = try #require(try? result?.get())
+        #expect(link.route == .hub(HubPort(1)))
+        print("probe took \(elapsed)")
+    }
+}

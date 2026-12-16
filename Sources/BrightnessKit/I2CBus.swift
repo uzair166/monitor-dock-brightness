@@ -13,26 +13,27 @@ public protocol I2CBus: Sendable {
 /// DDC/CI over a direct connection: write the request, wait the 40 ms the standard requires, read the reply.
 public struct DirectDDC: Sendable {
     private static let replyDelay: UInt32 = 40_000
-    private static let attempts = 3
     private static let vcpReplyLength = 11
 
     private let bus: any I2CBus
     private let pause: any Pause
+    private let attempts: Int
 
-    public init(bus: any I2CBus, pause: any Pause = ThreadPause()) {
+    public init(bus: any I2CBus, pause: any Pause = ThreadPause(), attempts: Int = 3) {
         self.bus = bus
         self.pause = pause
+        self.attempts = max(1, attempts)
     }
 
     public func read(_ code: VCPCode) throws(TunnelError) -> VCPValue {
         var lastError = TunnelError.noReply
-        for _ in 0..<Self.attempts {
+        for attempt in 1...attempts {
             switch readOnce(code) {
             case .success(let value): return value
             case .failure(.ddc(.unsupportedCode)): throw .ddc(.unsupportedCode)
             case .failure(let error):
                 lastError = error
-                pause.pause(microseconds: Self.replyDelay)
+                if attempt < attempts { pause.pause(microseconds: Self.replyDelay) }
             }
         }
         throw lastError

@@ -115,3 +115,44 @@ extension DisplaysModelTests {
         #expect(model.rows[0].extras == [Feature(code: .contrast, percent: 60)])
     }
 }
+
+extension DisplaysModelTests {
+    @Test func aKeyStepMovesTheMonitorByWholeUnitsAndReportsTheNewLevel() async {
+        let world = World()
+        let model = world.model()
+        await model.refresh()
+        let levels = await model.adjust(.brightness, by: KeyRouting.step, displays: [3])
+        await model.settle()
+        #expect(world.monitor.value(of: .brightness)?.current == 21)
+        #expect(levels == [3: 42])
+        #expect(model.rows[0].state == .ready(brightness: 42))
+    }
+
+    @Test func aKeyStepWorksBeforeTheValueWasEverRead() async {
+        let world = World()
+        let model = world.model()
+        await model.refresh()
+        let levels = await model.adjust(.volume, by: -KeyRouting.step, displays: [3])
+        #expect(levels.isEmpty, "this monitor has no volume feature")
+    }
+
+    @Test func controllableDisplaysExcludeTheBuiltInScreen() async {
+        let model = World().model()
+        await model.refresh()
+        #expect(model.controllableDisplays == [3])
+    }
+}
+
+extension DisplaysModelTests {
+    @Test func keyStepsAreExactOnMonitorsWithMoreThanAHundredUnits() async {
+        let monitor = SimulatedMonitor(features: [.brightness: VCPValue(current: 100, maximum: 255)])
+        let model = DisplaysModel(catalog: FixedCatalog(list: [
+            AttachedDisplay(id: 7, name: "Wide", isBuiltIn: false, sidebandBus: nil, i2cBus: SimulatedI2C(monitor: monitor)),
+        ]), pause: NoPause(), clock: InstantClock())
+        await model.refresh()
+        for _ in 0..<5 { _ = await model.adjust(.brightness, by: KeyRouting.step / 4, displays: [7]) }
+        await model.settle()
+        let fiveQuarterSteps: UInt16 = 100 + 5 * 4
+        #expect(monitor.value(of: .brightness)?.current == fiveQuarterSteps)
+    }
+}

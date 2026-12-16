@@ -33,7 +33,7 @@ New tasks are added as they are discovered.
 - [x] T18 Design: the popover (display rows, sliders, states)
 - [x] T19 Design: brightness-key HUD
 - [x] T20 Design: settings + first-run permission flow
-- [ ] T21 Design: app icon
+- [ ] T21 Design: app icon + logo (drawn in code), name everywhere (Finder, Launchpad, Spotlight, About panel), first-launch moment so opening the downloaded app feels like a real app (owner request)
 
 ## Phase 5 — App build (one element per task)
 - [x] T22 App shell: menu bar item, popover, launch at login

@@ -105,21 +105,27 @@ public final class DisplaysModel {
         set(.brightness, percent, for: id)
     }
 
-    /// Moves a feature to `percent`. The row shows the value the monitor will actually have.
+    /// Moves a feature to `percent` (a slider position). The row shows the value the monitor will have.
     public func set(_ code: VCPCode, _ percent: Double, for id: CGDirectDisplayID) {
-        guard let connection = connections[id], let known = connection.known[code] else { return }
-        let raw = known.scale.raw(fromSlider: percent)
-        let shown = Double(known.scale.percent(fromRaw: raw))
-        update(id) { row in
-            if code == .brightness {
-                row.state = .ready(brightness: shown)
-            } else if let index = row.extras?.firstIndex(where: { $0.code == code }) {
-                row.extras?[index].percent = shown
+        guard let known = connections[id]?.known[code] else { return }
+        apply(code, known.scale.raw(fromSlider: percent), for: id)
+    }
+
+    public var controllableDisplays: Set<CGDirectDisplayID> { Set(connections.keys) }
+
+    /// Steps a feature on each display (keyboard keys) and returns the new level of each, for the HUD.
+    /// A feature never read before is read first; displays without it are left out.
+    public func adjust(_ code: VCPCode, by percent: Double, displays: [CGDirectDisplayID]) async -> [CGDirectDisplayID: Double] {
+        var levels: [CGDirectDisplayID: Double] = [:]
+        for id in displays {
+            if connections[id]?.known[code] == nil, let controller = connections[id]?.controller,
+               let value = try? await controller.read(code), value.maximum > 0 {
+                remember(value, code, id)
             }
+            guard let known = connections[id]?.known[code] else { continue }
+            levels[id] = apply(code, known.scale.raw(known.lastRaw, steppedBy: percent), for: id)
         }
-        guard raw != known.lastRaw else { return }
-        connections[id]?.known[code]?.lastRaw = raw
-        connection.controller.set(code, raw)
+        return levels
     }
 
     /// Waits until every requested change has been sent (tests and quitting).
@@ -137,6 +143,25 @@ public final class DisplaysModel {
         case .failure(let reason):
             unreachable[display.id] = reason
         }
+    }
+
+    /// Shows `raw` in the row and sends it (unless the monitor already has it). Returns the shown percent.
+    @discardableResult
+    private func apply(_ code: VCPCode, _ raw: UInt16, for id: CGDirectDisplayID) -> Double {
+        guard let connection = connections[id], let known = connection.known[code] else { return 0 }
+        let shown = Double(known.scale.percent(fromRaw: raw))
+        update(id) { row in
+            if code == .brightness {
+                row.state = .ready(brightness: shown)
+            } else if let index = row.extras?.firstIndex(where: { $0.code == code }) {
+                row.extras?[index].percent = shown
+            }
+        }
+        if raw != known.lastRaw {
+            connections[id]?.known[code]?.lastRaw = raw
+            connection.controller.set(code, raw)
+        }
+        return shown
     }
 
     private func remember(_ value: VCPValue, _ code: VCPCode, _ id: CGDirectDisplayID) {

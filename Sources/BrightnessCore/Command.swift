@@ -97,11 +97,15 @@ public struct VCPScale: Sendable {
         return clamp(raw: Int((min(max(percent, 0), 100) / 100 * Double(maximum)).rounded()))
     }
 
+    public func raw(_ raw: UInt16, steppedBy percentPoints: Int) -> UInt16 {
+        self.raw(raw, steppedBy: Double(percentPoints))
+    }
+
     /// Moves `raw` by `percentPoints` of the range, as a whole number of units (at least one), so a step up
     /// followed by the same step down returns exactly to where it started.
-    public func raw(_ raw: UInt16, steppedBy percentPoints: Int) -> UInt16 {
-        guard percentPoints != 0 else { return raw }
-        let units = max(1, (abs(percentPoints) * Int(maximum) + 50) / 100)
+    public func raw(_ raw: UInt16, steppedBy percentPoints: Double) -> UInt16 {
+        guard percentPoints != 0, percentPoints.isFinite else { return raw }
+        let units = max(1, Int((abs(percentPoints) * Double(maximum) / 100).rounded()))
         return clamp(raw: Int(raw) + (percentPoints > 0 ? units : -units))
     }
 }

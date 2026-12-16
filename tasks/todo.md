@@ -52,7 +52,7 @@ New tasks are added as they are discovered.
   external panels are usually brighter at the same %) and pacing (auto-brightness changes slowly and often:
   coalescing + 100 ms pacing already cover it). Prototype (1), measure CPU at idle and latency.
 - [x] T27 Settings window
-- [ ] T28 Sleep/wake, hot-plug and display reconfiguration
+- [x] T28 Sleep/wake, hot-plug and display reconfiguration (sleep/wake verified on hardware; unplug/replug needs the owner)
 - [ ] T29 Walk the core journey on real hardware; measure latency
 
 ## Phase 6 — Ship

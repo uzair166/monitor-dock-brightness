@@ -11,6 +11,7 @@ final class StatusBarController: NSObject {
     let model = DisplaysModel(catalog: SystemDisplayCatalog())
     private(set) lazy var keys = KeyController(model: model)
     private let hud = LevelHUD()
+    private lazy var displayChanges = DisplayChanges(model: model)
     private var keySettings: [NSKeyValueObservation] = []
 
     override init() {
@@ -32,6 +33,7 @@ final class StatusBarController: NSObject {
             },
         ]
         keys.onLevelChange = { [hud] display, code, level in hud.show(code, level: level, on: display) }
+        _ = displayChanges
         Task { await model.refresh() }
         visibility = UserDefaults.standard.observe(\.hideMenuBarIcon, options: [.initial, .new]) { [weak self] _, change in
             MainActor.assumeIsolated { self?.item.isVisible = !(change.newValue ?? false) }

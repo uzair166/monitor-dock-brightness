@@ -116,6 +116,27 @@ public final class DisplaysModel {
 
     public var controllableDisplays: Set<CGDirectDisplayID> { Set(connections.keys) }
 
+    public var controllableDisplayNames: [(id: UInt32, name: String)] {
+        rows.filter { connections[$0.id] != nil }.map { ($0.id, $0.name) }
+    }
+
+    /// The feature's current level on the monitor, read fresh.
+    public func level(of code: VCPCode, for id: CGDirectDisplayID) async -> Double? {
+        guard let controller = connections[id]?.controller,
+              let value = try? await controller.read(code), value.maximum > 0 else { return nil }
+        remember(value, code, id)
+        return Double(VCPScale(maximum: value.maximum).percent(fromRaw: value.current))
+    }
+
+    /// Flips the monitor's audio mute. Returns whether it is now muted, or nil if the monitor can't mute.
+    public func toggleMute(_ id: CGDirectDisplayID) async -> Bool? {
+        guard let controller = connections[id]?.controller,
+              let current = try? await controller.read(.mute) else { return nil }
+        let next = AudioRouting.toggledMute(current.current)
+        controller.set(.mute, next)
+        return next == 1
+    }
+
     /// Steps a feature on each display (keyboard keys) and returns the new level of each, for the HUD.
     /// A feature never read before is read first; displays without it are left out.
     public func adjust(_ code: VCPCode, by percent: Double, displays: [CGDirectDisplayID]) async -> [CGDirectDisplayID: Double] {

@@ -8,6 +8,7 @@ struct SettingsView: View {
     @State private var opensAtLogin = SMAppService.mainApp.status == .enabled
     @State private var loginError: String?
     @AppStorage("brightnessKeys") private var brightnessKeys = false
+    @AppStorage("volumeKeys") private var volumeKeys = false
     @State private var trusted = AXIsProcessTrusted()
     private let trustCheck = Timer.publish(every: 1, on: .main, in: .common).autoconnect()
 
@@ -27,7 +28,8 @@ struct SettingsView: View {
             }
             Section("Keyboard") {
                 Toggle("Brightness keys control the display under the pointer", isOn: $brightnessKeys)
-                if brightnessKeys && !trusted {
+                Toggle("Volume keys control the monitor's speakers when sound plays through it", isOn: $volumeKeys)
+                if (brightnessKeys || volumeKeys) && !trusted {
                     VStack(alignment: .leading, spacing: 6) {
                         Text("Allow Monitor Dock Brightness in Privacy & Security › Accessibility so it can see the brightness keys.")
                             .font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)

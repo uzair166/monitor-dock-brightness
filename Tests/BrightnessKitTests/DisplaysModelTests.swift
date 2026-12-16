@@ -187,3 +187,36 @@ extension DisplaysModelTests {
         #expect(hub.requestsSeen - before <= 5, "only writes; no reads between repeats")
     }
 }
+
+extension DisplaysModelTests {
+    @Test func muteTogglesOnTheMonitorAndReportsTheNewState() async {
+        let monitor = SimulatedMonitor(features: [.brightness: VCPValue(current: 18, maximum: 50),
+                                                  .mute: VCPValue(current: 2, maximum: 2)])
+        let model = DisplaysModel(catalog: FixedCatalog(list: [
+            AttachedDisplay(id: 3, name: "S34C65xV", isBuiltIn: false, sidebandBus: nil, i2cBus: SimulatedI2C(monitor: monitor)),
+        ]), pause: NoPause(), clock: InstantClock())
+        await model.refresh()
+        #expect(await model.toggleMute(3) == true)
+        await model.settle()
+        #expect(monitor.value(of: .mute)?.current == 1)
+        #expect(await model.toggleMute(3) == false)
+        await model.settle()
+        #expect(monitor.value(of: .mute)?.current == 2)
+    }
+
+    @Test func displayNamesAreThoseOfControllableDisplays() async {
+        let model = World().model()
+        await model.refresh()
+        #expect(model.controllableDisplayNames.map(\.name) == ["S34C65xV"])
+    }
+}
+
+extension DisplaysModelTests {
+    @Test func levelReadsTheMonitorFresh() async {
+        let world = World()
+        let model = world.model()
+        await model.refresh()
+        world.monitor.receive(DDCMessage.setVCP(.brightness, 25).bytes)
+        #expect(await model.level(of: .brightness, for: 3) == 50)
+    }
+}

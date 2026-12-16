@@ -11,7 +11,7 @@ final class StatusBarController: NSObject {
     let model = DisplaysModel(catalog: SystemDisplayCatalog())
     private(set) lazy var keys = KeyController(model: model)
     private let hud = LevelHUD()
-    private var keySetting: NSKeyValueObservation?
+    private var keySettings: [NSKeyValueObservation] = []
 
     override init() {
         super.init()
@@ -23,9 +23,14 @@ final class StatusBarController: NSObject {
             button.target = self
             button.action = #selector(toggle)
         }
-        keySetting = UserDefaults.standard.observe(\.brightnessKeys, options: [.initial, .new]) { [weak self] _, _ in
-            MainActor.assumeIsolated { self?.keys.sync() }
-        }
+        keySettings = [
+            UserDefaults.standard.observe(\.brightnessKeys, options: [.initial, .new]) { [weak self] _, _ in
+                MainActor.assumeIsolated { self?.keys.sync() }
+            },
+            UserDefaults.standard.observe(\.volumeKeys, options: [.new]) { [weak self] _, _ in
+                MainActor.assumeIsolated { self?.keys.sync() }
+            },
+        ]
         keys.onLevelChange = { [hud] display, code, level in hud.show(code, level: level, on: display) }
         Task { await model.refresh() }
         visibility = UserDefaults.standard.observe(\.hideMenuBarIcon, options: [.initial, .new]) { [weak self] _, change in
@@ -48,4 +53,5 @@ final class StatusBarController: NSObject {
 extension UserDefaults {
     @objc dynamic var hideMenuBarIcon: Bool { bool(forKey: "hideMenuBarIcon") }
     @objc dynamic var brightnessKeys: Bool { bool(forKey: "brightnessKeys") }
+    @objc dynamic var volumeKeys: Bool { bool(forKey: "volumeKeys") }
 }

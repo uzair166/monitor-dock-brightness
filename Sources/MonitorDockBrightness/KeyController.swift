@@ -6,6 +6,7 @@ import BrightnessKit
 @MainActor
 final class KeyController {
     static let brightnessKeysKey = "brightnessKeys"
+    static let volumeKeysKey = "volumeKeys"
 
     private let model: DisplaysModel
     private var tap: MediaKeyTap?
@@ -17,11 +18,12 @@ final class KeyController {
     }
 
     private var brightnessKeysEnabled: Bool { UserDefaults.standard.bool(forKey: Self.brightnessKeysKey) }
+    private var volumeKeysEnabled: Bool { UserDefaults.standard.bool(forKey: Self.volumeKeysKey) }
 
     /// Starts or stops listening to match the setting. If permission is missing, asks once and starts as
     /// soon as it is granted.
     func sync() {
-        guard brightnessKeysEnabled else {
+        guard brightnessKeysEnabled || volumeKeysEnabled else {
             tap?.stop()
             tap = nil
             return
@@ -50,9 +52,12 @@ final class KeyController {
     }
 
     private func handle(_ key: MediaKey, _ modifiers: KeyModifiers) -> Bool {
-        let context = KeyContext(brightnessKeysEnabled: brightnessKeysEnabled, volumeKeysEnabled: false,
+        let audioMonitor = volumeKeysEnabled
+            ? AudioRouting.monitor(output: SystemAudio.defaultOutput(), displays: model.controllableDisplayNames)
+            : nil
+        let context = KeyContext(brightnessKeysEnabled: brightnessKeysEnabled, volumeKeysEnabled: volumeKeysEnabled,
                                  pointerDisplay: Self.displayUnderPointer(),
-                                 controllableDisplays: model.controllableDisplays, audioMonitor: nil)
+                                 controllableDisplays: model.controllableDisplays, audioMonitor: audioMonitor)
         switch KeyRouting.decide(key, modifiers: modifiers, context: context) {
         case .passThrough:
             return false
@@ -62,8 +67,13 @@ final class KeyController {
                 for (display, level) in levels { onLevelChange?(display, code, level) }
             }
             return true
-        case .toggleMute:
-            return false
+        case .toggleMute(let display):
+            Task {
+                guard let muted = await model.toggleMute(display) else { return }
+                let level = muted ? 0 : await model.level(of: .volume, for: display) ?? 0
+                onLevelChange?(display, .volume, level)
+            }
+            return true
         }
     }
 

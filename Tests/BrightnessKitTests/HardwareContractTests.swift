@@ -94,3 +94,11 @@ final class CountingChannel: MonitorChannel {
         try inner.write(code, value)
     }
 }
+
+extension HardwareCatalogTests {
+    @Test func systemAudioReportsTheCurrentOutput() throws {
+        let output = try #require(SystemAudio.defaultOutput())
+        print("default output: \(output.name), display audio: \(output.isDisplayAudio)")
+        #expect(!output.name.isEmpty)
+    }
+}

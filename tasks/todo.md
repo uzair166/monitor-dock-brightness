@@ -12,7 +12,7 @@ New tasks are added as they are discovered.
 ## Phase 1 — Core (pure, test-first)
 - [x] T5 DDC/CI packets: encode get/set VCP, decode replies, checksums, error cases
 - [x] T6 MST sideband messages: header + CRC4, body + CRC8, chunk reassembly
-- [ ] T7 LINK_ADDRESS reply parsing: find the hub port with a sink
+- [x] T7 LINK_ADDRESS reply parsing: find the hub port with a sink
 - [ ] T8 REMOTE_I2C_READ / REMOTE_I2C_WRITE bodies and reply parsing
 
 ## Phase 2 — Hardware boundary (ports + doubles + contracts)

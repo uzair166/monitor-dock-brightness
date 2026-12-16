@@ -1,4 +1,4 @@
-# Dockbright — product spec
+# Sidelit — product spec
 
 ## Problem
 
@@ -24,12 +24,12 @@ M/Connect dock (Synaptics branch device) and a Samsung S65VC: brightness read, s
 
 1. Mac users whose monitor sits behind a USB-C dock or MST hub, where existing apps can't change real
    brightness. The reason this project exists.
-2. Mac users with a directly connected monitor who want a small, fast, native brightness control. Dockbright
+2. Mac users with a directly connected monitor who want a small, fast, native brightness control. Sidelit
    uses the ordinary DDC route for them, so it works for them too.
 
 ## Core journey
 
-1. Install (`brew install --cask uzair166/tap/dockbright`) and open the app. An icon appears in the menu bar.
+1. Install (`brew install --cask uzair166/tap/sidelit`) and open the app. An icon appears in the menu bar.
 2. Click it. Each external display is listed by name with a brightness slider set to its real current value.
 3. Drag the slider. The monitor's backlight follows within a frame or two, with no stutter or lag behind
    the pointer.
@@ -49,7 +49,7 @@ M/Connect dock (Synaptics branch device) and a Samsung S65VC: brightness read, s
 | Contrast and volume | **In, secondary** | Same mechanism, cheap; shown only if the monitor reports them |
 | Launch at login | **In** | Expected of a menu bar utility |
 | Built-in display in the list | **In, read-only link** | One place for all screens; uses the system's own control |
-| CLI (`dockbright get/set/chg/list/doctor`) | **In** | Scripting, Shortcuts, and bug reports |
+| CLI (`sidelit get/set/chg/list/doctor`) | **In** | Scripting, Shortcuts, and bug reports |
 | Software dimming fallback | **Later** | Only for monitors with no DDC at all; adds overlay complexity |
 | Sync with built-in display / ambient light | **Out (v1)** | Lunar's territory; large surface, little gain |
 | Input switching, power, presets, schedules | **Out (v1)** | Feature creep; CLI covers power users |
@@ -79,3 +79,9 @@ M/Connect dock (Synaptics branch device) and a Samsung S65VC: brightness read, s
 - `router_prefers_direct_ddc_then_tunnel`
 - `queue_coalesces_to_latest_value`
 - `cli_get_set_chg_over_doubles`
+
+## Name
+
+**Sidelit**: the light comes in from the side channel (MST *side*band), and "side-lit" is a lighting term.
+Considered: Dockbright ("dock" suggests the macOS Dock), Sidelight (npm taken, active GitHub project of that
+name), Backlit and Nits (npm taken), Lightpath/Lumenary (generic). Sidelit was free on Homebrew and npm.

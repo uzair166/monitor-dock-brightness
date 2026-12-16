@@ -1,4 +1,4 @@
-# Working on HubBrightness
+# Working on MonitorDockBrightness
 
 Read `docs/SPEC.md` (what and why) and `docs/ARCHITECTURE.md` (how) first. The board is `tasks/todo.md`:
 work one task at a time, finish it properly (verified and committed), then take the next. Add tasks as you find
@@ -9,7 +9,7 @@ them.
 1. **Test first.** Write a failing test, watch it fail for the right reason, write the minimum code, refactor.
    A compiler error is not a failing test.
 2. **Functional core, imperative shell.** Protocol and policy decisions (packet encoding, CRCs, parsing, route
-   choice, coalescing, value mapping) are pure functions in `HubBrightnessCore`: no IO, no clock, no globals.
+   choice, coalescing, value mapping) are pure functions in `BrightnessCore`: no IO, no clock, no globals.
    Shells load, call the core, apply effects.
 3. **Every external effect sits behind a port** (`DPCDBus`, `I2CBus`, `DisplayCatalog`, clock). Each port has a
    real adapter, an in-memory double and **one contract suite run against both**. A double enforces every
@@ -41,7 +41,7 @@ them.
 - Swift Testing. One behaviour per test, through the public surface. Fresh world per test: no shared state,
   no sleeps (inject the clock), no ordering.
 - Enumerate inputs: parameterised cases named after the rule they check; property-style loops for codecs.
-- Hardware contract suites also run against real hardware with `HUBBRIGHTNESS_HARDWARE=1`.
+- Hardware contract suites also run against real hardware with `MDB_HARDWARE=1`.
 - `scripts/check.sh` runs everything deterministic. Run it before calling a task done.
 
 ## Safety

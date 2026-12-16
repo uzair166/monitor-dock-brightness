@@ -4,9 +4,9 @@ Functional core, imperative shell. Every protocol decision is a pure function ov
 behind two small ports, each with a real adapter, an in-memory double and one contract suite run against both.
 
 ```
- HubBrightnessApp (SwiftUI + AppKit)      hubbrightness CLI
+ MonitorDockBrightness app (SwiftUI + AppKit)      monitor-dock-brightness CLI
         │                               │
-        └──────────── HubBrightnessKit ───────┘     displays, routes, per-display command queue (shell)
+        └──────────── BrightnessKit ───────┘     displays, routes, per-display command queue (shell)
                           │
           ┌───────────────┼────────────────┐
    DPCDBus port      I2CBus port      DisplayCatalog port      (hardware boundary)
@@ -14,7 +14,7 @@ behind two small ports, each with a real adapter, an in-memory double and one co
           │               │                │
    IODPDevice*       IOAVService*      CoreGraphics + IORegistry   (private IOKit, resolved with dlsym)
                           │
-                    HubBrightnessCore  — pure: DDC/CI packets, sideband framing + CRCs, LINK_ADDRESS parsing,
+                    BrightnessCore  — pure: DDC/CI packets, sideband framing + CRCs, LINK_ADDRESS parsing,
                                    route choice, coalescing policy, value mapping
 ```
 
@@ -76,6 +76,6 @@ are never cached as truth: they are read from hardware when shown.
 - Core: Swift Testing, table-driven and property tests (CRC vectors, packet round-trips, chunking).
 - Ports: a **simulated MST hub** (`SimulatedHub`) that parses real sideband frames and forwards DDC/CI to a
   `SimulatedMonitor`; a `SimulatedI2C` for direct DDC. One contract suite per port runs against the double,
-  and against real hardware when `HUBBRIGHTNESS_HARDWARE=1`.
-- Shell: acceptance tests drive `HubBrightnessKit` and the CLI over the doubles.
+  and against real hardware when `MDB_HARDWARE=1`.
+- Shell: acceptance tests drive `BrightnessKit` and the CLI over the doubles.
 - UI: built app is walked by hand on real hardware for each UI task (documented in the PR/commit).

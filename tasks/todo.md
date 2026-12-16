@@ -43,6 +43,14 @@ New tasks are added as they are discovered.
 - [ ] T26 HUD
 - [ ] T26a Volume keys → monitor speakers (VCP 0x62, mute 0x8D)
 - [ ] T26b Fine steps (⌥⇧) and all-displays (⌥) modifiers
+- [ ] T26c Sync with the Mac's brightness (owner request, later): a Settings checkbox "Match the Mac's brightness".
+  Options to weigh: (1) observe the built-in display's brightness via the private DisplayServices
+  `DisplayServicesGetBrightness` + its change notification (instant, private API, fail closed like D3);
+  (2) poll CoreDisplay brightness every ~1 s (simple, laggy, wakes the CPU — against "idle cost zero");
+  (3) only mirror when the user presses brightness keys (no observation, but misses Control Center slider
+  and auto-brightness). Also decide the mapping (same %, or an offset/curve calibrated by the user, since
+  external panels are usually brighter at the same %) and pacing (auto-brightness changes slowly and often:
+  coalescing + 100 ms pacing already cover it). Prototype (1), measure CPU at idle and latency.
 - [ ] T27 Settings window
 - [ ] T28 Sleep/wake, hot-plug and display reconfiguration
 - [ ] T29 Walk the core journey on real hardware; measure latency

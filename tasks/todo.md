@@ -1,0 +1,53 @@
+# Dockbright task board
+
+One task at a time. Each task is done only when it is verified (test, build or live check) and committed.
+New tasks are added as they are discovered.
+
+## Phase 0 — Foundations
+- [ ] T1 Write the product spec (problem, users, core journey, scope, non-goals) — docs/SPEC.md
+- [ ] T2 Decide the architecture (options weighed, choice recorded) — docs/ARCHITECTURE.md
+- [ ] T3 Engineering rules for this repo (adapted from the owner's principles) — AGENTS.md
+- [ ] T4 Package skeleton: SwiftPM targets, Swift 6 strict concurrency, check script, CI
+
+## Phase 1 — Core (pure, test-first)
+- [ ] T5 DDC/CI packets: encode get/set VCP, decode replies, checksums, error cases
+- [ ] T6 MST sideband messages: header + CRC4, body + CRC8, chunk reassembly
+- [ ] T7 LINK_ADDRESS reply parsing: find the hub port with a sink
+- [ ] T8 REMOTE_I2C_READ / REMOTE_I2C_WRITE bodies and reply parsing
+
+## Phase 2 — Hardware boundary (ports + doubles + contracts)
+- [ ] T9 DPCD port + simulated MST hub double + contract suite
+- [ ] T10 Direct I2C port (for monitors not behind a hub) + double + contract suite
+- [ ] T11 Real adapters over the private IOKit calls (resolved at runtime, fail closed)
+- [ ] T12 Display discovery: match hardware services to screens (EDID identity)
+- [ ] T13 Route selection: direct DDC first, MST tunnel second, software dimming last
+- [ ] T14 Serial per-display command queue: latest value wins, bounded retries, timeouts
+
+## Phase 3 — CLI
+- [ ] T15 `dockbright` CLI (list / get / set / chg), tested end to end over doubles
+
+## Phase 4 — App design (each element its own piece of work)
+- [ ] T16 UI concepts: at least three options for the overall shape, one chosen with reasons
+- [ ] T17 Design: menu bar icon
+- [ ] T18 Design: the popover (display rows, sliders, states)
+- [ ] T19 Design: brightness-key HUD
+- [ ] T20 Design: settings + first-run permission flow
+- [ ] T21 Design: app icon
+
+## Phase 5 — App build (one element per task)
+- [ ] T22 App shell: menu bar item, popover, launch at login
+- [ ] T23 Popover: live display list with brightness slider
+- [ ] T24 Popover: contrast / volume, unsupported states, errors that lead to an action
+- [ ] T25 Brightness keys: media-key capture, display under the pointer
+- [ ] T26 HUD
+- [ ] T27 Settings window
+- [ ] T28 Sleep/wake, hot-plug and display reconfiguration
+- [ ] T29 Walk the core journey on real hardware; measure latency
+
+## Phase 6 — Ship
+- [ ] T30 README (problem, how it works, compatibility, install), LICENSE, CONTRIBUTING, SECURITY
+- [ ] T31 Public GitHub repo + CI green
+- [ ] T32 Signed + notarized release ZIP
+- [ ] T33 Homebrew cask in uzair166/homebrew-tap
+- [ ] T34 npm package (launcher that installs the notarized app) — needs owner `npm login`
+- [ ] T35 Compatibility reporting: a `dockbright doctor` output people can paste into issues

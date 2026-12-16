@@ -156,3 +156,34 @@ extension DisplaysModelTests {
         #expect(monitor.value(of: .brightness)?.current == fiveQuarterSteps)
     }
 }
+
+extension DisplaysModelTests {
+    @Test func aKeyPressAfterAPauseStartsFromTheMonitorsRealValue() async {
+        let world = World()
+        let clock = InstantClock()
+        let model = DisplaysModel(catalog: FixedCatalog(list: [
+            AttachedDisplay(id: 3, name: "S34C65xV", isBuiltIn: false,
+                            sidebandBus: SimulatedHub(monitors: [HubPort(1): world.monitor]), i2cBus: nil),
+        ]), pause: NoPause(), clock: clock)
+        await model.refresh()
+        world.monitor.receive(DDCMessage.setVCP(.brightness, 40).bytes)
+        clock.sleep(for: .seconds(3))
+        let levels = await model.adjust(.brightness, by: -KeyRouting.step, displays: [3])
+        await model.settle()
+        #expect(levels == [3: 74])
+        #expect(world.monitor.value(of: .brightness)?.current == 37)
+    }
+
+    @Test func rapidRepeatsUseTheRememberedValueWithoutReReading() async {
+        let world = World()
+        let hub = SimulatedHub(monitors: [HubPort(1): world.monitor])
+        let model = DisplaysModel(catalog: FixedCatalog(list: [
+            AttachedDisplay(id: 3, name: "S34C65xV", isBuiltIn: false, sidebandBus: hub, i2cBus: nil),
+        ]), pause: NoPause(), clock: InstantClock())
+        await model.refresh()
+        let before = hub.requestsSeen
+        for _ in 0..<5 { _ = await model.adjust(.brightness, by: KeyRouting.step, displays: [3]) }
+        await model.settle()
+        #expect(hub.requestsSeen - before <= 5, "only writes; no reads between repeats")
+    }
+}

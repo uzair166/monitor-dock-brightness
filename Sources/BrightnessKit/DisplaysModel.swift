@@ -38,10 +38,13 @@ public final class DisplaysModel {
     private struct Connection {
         let controller: MonitorController
         let route: Route
-        var known: [VCPCode: (scale: VCPScale, lastRaw: UInt16)] = [:]
+        var known: [VCPCode: (scale: VCPScale, lastRaw: UInt16, syncedAt: ContinuousClock.Instant)] = [:]
     }
 
     public static let extraFeatures: [VCPCode] = [.contrast, .volume]
+    /// A remembered value older than this is re-read before a key step, because the monitor's own buttons,
+    /// the CLI or another app may have changed it. Repeats within a burst of presses use the fresh value.
+    static let staleAfter = Duration.seconds(2)
 
     @ObservationIgnored private let catalog: any DisplayCatalog
     @ObservationIgnored private let pause: any Pause
@@ -118,7 +121,8 @@ public final class DisplaysModel {
     public func adjust(_ code: VCPCode, by percent: Double, displays: [CGDirectDisplayID]) async -> [CGDirectDisplayID: Double] {
         var levels: [CGDirectDisplayID: Double] = [:]
         for id in displays {
-            if connections[id]?.known[code] == nil, let controller = connections[id]?.controller,
+            let isStale = connections[id]?.known[code].map { clock.now - $0.syncedAt > Self.staleAfter } ?? true
+            if isStale, let controller = connections[id]?.controller,
                let value = try? await controller.read(code), value.maximum > 0 {
                 remember(value, code, id)
             }
@@ -157,6 +161,7 @@ public final class DisplaysModel {
                 row.extras?[index].percent = shown
             }
         }
+        connections[id]?.known[code]?.syncedAt = clock.now
         if raw != known.lastRaw {
             connections[id]?.known[code]?.lastRaw = raw
             connection.controller.set(code, raw)
@@ -165,7 +170,7 @@ public final class DisplaysModel {
     }
 
     private func remember(_ value: VCPValue, _ code: VCPCode, _ id: CGDirectDisplayID) {
-        connections[id]?.known[code] = (VCPScale(maximum: value.maximum), value.current)
+        connections[id]?.known[code] = (VCPScale(maximum: value.maximum), value.current, clock.now)
     }
 
     private func update(_ id: CGDirectDisplayID, _ change: (inout DisplayRow) -> Void) {

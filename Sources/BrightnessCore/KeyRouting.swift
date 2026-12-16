@@ -1,4 +1,4 @@
-public enum MediaKey: Sendable { case brightnessUp, brightnessDown, volumeUp, volumeDown, mute }
+public enum MediaKey: Hashable, Sendable { case brightnessUp, brightnessDown, volumeUp, volumeDown, mute }
 
 public struct KeyModifiers: OptionSet, Sendable {
     public let rawValue: Int

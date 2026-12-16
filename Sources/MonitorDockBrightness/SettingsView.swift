@@ -1,3 +1,5 @@
+import ApplicationServices
+import Combine
 import ServiceManagement
 import SwiftUI
 
@@ -5,6 +7,9 @@ struct SettingsView: View {
     @AppStorage("hideMenuBarIcon") private var hideMenuBarIcon = false
     @State private var opensAtLogin = SMAppService.mainApp.status == .enabled
     @State private var loginError: String?
+    @AppStorage("brightnessKeys") private var brightnessKeys = false
+    @State private var trusted = AXIsProcessTrusted()
+    private let trustCheck = Timer.publish(every: 1, on: .main, in: .common).autoconnect()
 
     var body: some View {
         Form {
@@ -20,8 +25,25 @@ struct SettingsView: View {
                         .font(.callout).foregroundStyle(.secondary)
                 }
             }
+            Section("Keyboard") {
+                Toggle("Brightness keys control the display under the pointer", isOn: $brightnessKeys)
+                if brightnessKeys && !trusted {
+                    VStack(alignment: .leading, spacing: 6) {
+                        Text("Allow Monitor Dock Brightness in Privacy & Security › Accessibility so it can see the brightness keys.")
+                            .font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                        Button("Open Accessibility Settings") {
+                            NSWorkspace.shared.open(URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility")!)
+                        }
+                        .controlSize(.small)
+                    }
+                } else {
+                    Text("⌥⇧ for finer steps · ⌃ to change every external display")
+                        .font(.callout).foregroundStyle(.secondary)
+                }
+            }
         }
         .formStyle(.grouped)
+        .onReceive(trustCheck) { _ in trusted = AXIsProcessTrusted() }
         .frame(width: 420)
         .fixedSize()
     }

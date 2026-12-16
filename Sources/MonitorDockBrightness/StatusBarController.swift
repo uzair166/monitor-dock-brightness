@@ -9,6 +9,8 @@ final class StatusBarController: NSObject {
     private let popover = NSPopover()
     private var visibility: NSKeyValueObservation?
     let model = DisplaysModel(catalog: SystemDisplayCatalog())
+    private(set) lazy var keys = KeyController(model: model)
+    private var keySetting: NSKeyValueObservation?
 
     override init() {
         super.init()
@@ -20,6 +22,10 @@ final class StatusBarController: NSObject {
             button.target = self
             button.action = #selector(toggle)
         }
+        keySetting = UserDefaults.standard.observe(\.brightnessKeys, options: [.initial, .new]) { [weak self] _, _ in
+            MainActor.assumeIsolated { self?.keys.sync() }
+        }
+        Task { await model.refresh() }
         visibility = UserDefaults.standard.observe(\.hideMenuBarIcon, options: [.initial, .new]) { [weak self] _, change in
             MainActor.assumeIsolated { self?.item.isVisible = !(change.newValue ?? false) }
         }
@@ -39,4 +45,5 @@ final class StatusBarController: NSObject {
 
 extension UserDefaults {
     @objc dynamic var hideMenuBarIcon: Bool { bool(forKey: "hideMenuBarIcon") }
+    @objc dynamic var brightnessKeys: Bool { bool(forKey: "brightnessKeys") }
 }

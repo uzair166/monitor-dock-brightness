@@ -1,4 +1,4 @@
-# Sidelit task board
+# HubBrightness task board
 
 One task at a time. Each task is done only when it is verified (test, build or live check) and committed.
 New tasks are added as they are discovered.
@@ -24,7 +24,7 @@ New tasks are added as they are discovered.
 - [ ] T14 Serial per-display command queue: latest value wins, bounded retries, timeouts
 
 ## Phase 3 — CLI
-- [ ] T15 `sidelit` CLI (list / get / set / chg), tested end to end over doubles
+- [ ] T15 `hubbrightness` CLI (list / get / set / chg), tested end to end over doubles
 
 ## Phase 4 — App design (each element its own piece of work)
 - [ ] T16 UI concepts: at least three options for the overall shape, one chosen with reasons
@@ -50,4 +50,4 @@ New tasks are added as they are discovered.
 - [ ] T32 Signed + notarized release ZIP
 - [ ] T33 Homebrew cask in uzair166/homebrew-tap
 - [ ] T34 npm package (launcher that installs the notarized app) — needs owner `npm login`
-- [ ] T35 Compatibility reporting: a `sidelit doctor` output people can paste into issues
+- [ ] T35 Compatibility reporting: a `hubbrightness doctor` output people can paste into issues

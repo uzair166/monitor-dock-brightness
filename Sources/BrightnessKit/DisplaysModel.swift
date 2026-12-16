@@ -10,11 +10,22 @@ public enum RowState: Equatable, Sendable {
     case lost
 }
 
+public struct Feature: Equatable, Sendable {
+    public let code: VCPCode
+    public var percent: Double
+    public init(code: VCPCode, percent: Double) {
+        self.code = code
+        self.percent = percent
+    }
+}
+
 public struct DisplayRow: Identifiable, Equatable, Sendable {
     public let id: CGDirectDisplayID
     public let name: String
     public let route: Route?
     public var state: RowState
+    /// Contrast and volume, if the monitor reports them; nil until loaded.
+    public var extras: [Feature]?
 }
 
 /// What the popover shows. Routes are probed once per display and kept; opening the popover only re-reads
@@ -27,9 +38,10 @@ public final class DisplaysModel {
     private struct Connection {
         let controller: MonitorController
         let route: Route
-        var scale: VCPScale
-        var lastRaw: UInt16
+        var known: [VCPCode: (scale: VCPScale, lastRaw: UInt16)] = [:]
     }
+
+    public static let extraFeatures: [VCPCode] = [.contrast, .volume]
 
     @ObservationIgnored private let catalog: any DisplayCatalog
     @ObservationIgnored private let pause: any Pause
@@ -61,9 +73,10 @@ public final class DisplaysModel {
         }
         rows = displays.map { display in
             if let reason = unreachable[display.id] {
-                return DisplayRow(id: display.id, name: display.name, route: nil, state: .unreachable(reason))
+                return DisplayRow(id: display.id, name: display.name, route: nil, state: .unreachable(reason), extras: nil)
             }
-            return DisplayRow(id: display.id, name: display.name, route: connections[display.id]?.route, state: .reading)
+            return DisplayRow(id: display.id, name: display.name, route: connections[display.id]?.route, state: .reading,
+                              extras: nil)
         }
         for display in displays {
             guard let connection = connections[display.id] else { continue }
@@ -72,20 +85,41 @@ public final class DisplaysModel {
                 guard let value else { return row.state = .lost }
                 row.state = .ready(brightness: Double(VCPScale(maximum: value.maximum).percent(fromRaw: value.current)))
             }
-            if let value {
-                connections[display.id]?.scale = VCPScale(maximum: value.maximum)
-                connections[display.id]?.lastRaw = value.current
-            }
+            if let value { remember(value, .brightness, display.id) }
         }
     }
 
+    /// Reads contrast and volume; features the monitor doesn't report are left out.
+    public func loadExtras(for id: CGDirectDisplayID) async {
+        guard let controller = connections[id]?.controller else { return }
+        var extras: [Feature] = []
+        for code in Self.extraFeatures {
+            guard let value = try? await controller.read(code), value.maximum > 0 else { continue }
+            remember(value, code, id)
+            extras.append(Feature(code: code, percent: Double(VCPScale(maximum: value.maximum).percent(fromRaw: value.current))))
+        }
+        update(id) { $0.extras = extras }
+    }
+
     public func setBrightness(_ percent: Double, for id: CGDirectDisplayID) {
-        guard let connection = connections[id] else { return }
-        let raw = connection.scale.raw(fromSlider: percent)
-        update(id) { $0.state = .ready(brightness: Double(connection.scale.percent(fromRaw: raw))) }
-        guard raw != connection.lastRaw else { return }
-        connections[id]?.lastRaw = raw
-        connection.controller.set(.brightness, raw)
+        set(.brightness, percent, for: id)
+    }
+
+    /// Moves a feature to `percent`. The row shows the value the monitor will actually have.
+    public func set(_ code: VCPCode, _ percent: Double, for id: CGDirectDisplayID) {
+        guard let connection = connections[id], let known = connection.known[code] else { return }
+        let raw = known.scale.raw(fromSlider: percent)
+        let shown = Double(known.scale.percent(fromRaw: raw))
+        update(id) { row in
+            if code == .brightness {
+                row.state = .ready(brightness: shown)
+            } else if let index = row.extras?.firstIndex(where: { $0.code == code }) {
+                row.extras?[index].percent = shown
+            }
+        }
+        guard raw != known.lastRaw else { return }
+        connections[id]?.known[code]?.lastRaw = raw
+        connection.controller.set(code, raw)
     }
 
     /// Waits until every requested change has been sent (tests and quitting).
@@ -99,11 +133,14 @@ public final class DisplaysModel {
         switch result {
         case .success(let link):
             let controller = MonitorController(channel: link, label: "display-\(display.id)", clock: clock)
-            connections[display.id] = Connection(controller: controller, route: link.route,
-                                                  scale: VCPScale(maximum: 100), lastRaw: 0)
+            connections[display.id] = Connection(controller: controller, route: link.route)
         case .failure(let reason):
             unreachable[display.id] = reason
         }
+    }
+
+    private func remember(_ value: VCPValue, _ code: VCPCode, _ id: CGDirectDisplayID) {
+        connections[id]?.known[code] = (VCPScale(maximum: value.maximum), value.current)
     }
 
     private func update(_ id: CGDirectDisplayID, _ change: (inout DisplayRow) -> Void) {

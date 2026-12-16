@@ -69,3 +69,49 @@ extension DisplaysModelTests {
         #expect(model.rows[0].state == .ready(brightness: 78))
     }
 }
+
+@MainActor
+@Suite struct DisplayExtrasTests {
+    final class World: Sendable {
+        let monitor = SimulatedMonitor(features: [
+            .brightness: VCPValue(current: 18, maximum: 50), .contrast: VCPValue(current: 50, maximum: 50),
+        ])
+        let hub: SimulatedHub
+        init() { hub = SimulatedHub(monitors: [HubPort(1): monitor]) }
+
+        @MainActor func model() -> DisplaysModel {
+            DisplaysModel(catalog: FixedCatalog(list: [
+                AttachedDisplay(id: 3, name: "S34C65xV", isBuiltIn: false, sidebandBus: hub, i2cBus: nil),
+            ]), pause: NoPause(), clock: InstantClock())
+        }
+    }
+
+    @Test func extrasAreNotReadUntilAskedFor() async {
+        let world = World()
+        let model = world.model()
+        await model.refresh()
+        let requestsForBrightnessOnly = world.hub.requestsSeen
+        #expect(model.rows[0].extras == nil)
+        await model.loadExtras(for: 3)
+        #expect(world.hub.requestsSeen > requestsForBrightnessOnly)
+    }
+
+    @Test func onlyFeaturesTheMonitorReportsAreShown() async {
+        let world = World()
+        let model = world.model()
+        await model.refresh()
+        await model.loadExtras(for: 3)
+        #expect(model.rows[0].extras == [Feature(code: .contrast, percent: 100)])
+    }
+
+    @Test func changingContrastReachesTheMonitor() async {
+        let world = World()
+        let model = world.model()
+        await model.refresh()
+        await model.loadExtras(for: 3)
+        model.set(.contrast, 60, for: 3)
+        await model.settle()
+        #expect(world.monitor.value(of: .contrast)?.current == 30)
+        #expect(model.rows[0].extras == [Feature(code: .contrast, percent: 60)])
+    }
+}

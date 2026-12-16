@@ -38,7 +38,7 @@ New tasks are added as they are discovered.
 ## Phase 5 — App build (one element per task)
 - [x] T22 App shell: menu bar item, popover, launch at login
 - [x] T23 Popover: live display list with brightness slider
-- [ ] T24 Popover: contrast / volume, unsupported states, errors that lead to an action
+- [x] T24 Popover: contrast / volume, unsupported states, errors that lead to an action
 - [ ] T25 Brightness keys: media-key capture, display under the pointer
 - [ ] T26 HUD
 - [ ] T26a Volume keys → monitor speakers (VCP 0x62, mute 0x8D)

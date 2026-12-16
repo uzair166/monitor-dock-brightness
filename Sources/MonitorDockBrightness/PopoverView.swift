@@ -39,10 +39,12 @@ struct DisplayRowView: View {
             }
             switch row.state {
             case .reading:
-                BrightnessSlider(value: .constant(0), name: row.name).disabled(true).redacted(reason: .placeholder)
+                FeatureSlider(value: .constant(0), label: "\(row.name) brightness", low: "sun.min", high: "sun.max")
+                    .disabled(true).redacted(reason: .placeholder)
             case .ready(let brightness):
-                BrightnessSlider(value: Binding(get: { brightness }, set: { model.setBrightness($0, for: row.id) }),
-                                 name: row.name)
+                FeatureSlider(value: Binding(get: { brightness }, set: { model.setBrightness($0, for: row.id) }),
+                              label: "\(row.name) brightness", low: "sun.min", high: "sun.max")
+                ExtrasDisclosure(row: row, model: model)
             case .lost:
                 Notice(text: "The monitor stopped answering.", action: "Try Again") {
                     Task { await model.refresh(reprobe: true) }
@@ -63,18 +65,48 @@ struct DisplayRowView: View {
     }
 }
 
-struct BrightnessSlider: View {
+struct ExtrasDisclosure: View {
+    let row: DisplayRow
+    let model: DisplaysModel
+    @AppStorage("showExtras") private var expanded = false
+
+    var body: some View {
+        DisclosureGroup("Contrast & Volume", isExpanded: $expanded) {
+            VStack(alignment: .leading, spacing: 8) {
+                switch row.extras {
+                case nil:
+                    ProgressView().controlSize(.small)
+                case let extras? where extras.isEmpty:
+                    Text("This monitor doesn't report contrast or volume.").font(.callout).foregroundStyle(.secondary)
+                case let extras?:
+                    ForEach(extras, id: \.code) { feature in
+                        FeatureSlider(value: Binding(get: { feature.percent }, set: { model.set(feature.code, $0, for: row.id) }),
+                                      label: "\(row.name) \(feature.code.title.lowercased())",
+                                      low: feature.code.symbols.low, high: feature.code.symbols.high)
+                    }
+                }
+            }
+            .padding(.top, 6)
+        }
+        .font(.callout)
+        .task(id: expanded) { if expanded && row.extras == nil { await model.loadExtras(for: row.id) } }
+    }
+}
+
+struct FeatureSlider: View {
     @Binding var value: Double
-    let name: String
+    let label: String
+    let low: String
+    let high: String
 
     var body: some View {
         HStack(spacing: 8) {
-            Image(systemName: "sun.min").foregroundStyle(.secondary).accessibilityHidden(true)
+            Image(systemName: low).foregroundStyle(.secondary).frame(width: 16).accessibilityHidden(true)
             Slider(value: $value, in: 0...100)
                 .controlSize(.small)
-                .accessibilityLabel("\(name) brightness")
+                .accessibilityLabel(label)
                 .accessibilityValue("\(Int(value.rounded())) percent")
-            Image(systemName: "sun.max").foregroundStyle(.secondary).accessibilityHidden(true)
+            Image(systemName: high).foregroundStyle(.secondary).frame(width: 16).accessibilityHidden(true)
             Text("\(Int(value.rounded()))%")
                 .font(.callout.monospacedDigit())
                 .foregroundStyle(.secondary)
@@ -109,6 +141,24 @@ struct PopoverFooter: View {
         }
         .padding(.horizontal, 14)
         .padding(.vertical, 10)
+    }
+}
+
+extension VCPCode {
+    var title: String {
+        switch self {
+        case .contrast: "Contrast"
+        case .volume: "Volume"
+        default: "Brightness"
+        }
+    }
+
+    var symbols: (low: String, high: String) {
+        switch self {
+        case .contrast: ("circle.lefthalf.filled", "circle.lefthalf.filled.inverse")
+        case .volume: ("speaker.fill", "speaker.wave.3.fill")
+        default: ("sun.min", "sun.max")
+        }
     }
 }
 

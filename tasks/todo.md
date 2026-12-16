@@ -25,7 +25,7 @@ New tasks are added as they are discovered.
 - [x] T14 Serial per-display command queue: latest value wins, bounded retries, timeouts
 
 ## Phase 3 — CLI
-- [ ] T15 `monitor-dock-brightness` CLI (list / get / set / chg), tested end to end over doubles
+- [x] T15 `monitor-dock-brightness` CLI (list / get / set / chg), tested end to end over doubles
 
 ## Phase 4 — App design (each element its own piece of work)
 - [ ] T16 UI concepts: at least three options for the overall shape, one chosen with reasons
@@ -53,4 +53,4 @@ New tasks are added as they are discovered.
 - [ ] T32 Signed + notarized release ZIP
 - [ ] T33 Homebrew cask in uzair166/homebrew-tap
 - [ ] T34 npm package (launcher that installs the notarized app) — needs owner `npm login`
-- [ ] T35 Compatibility reporting: a `monitor-dock-brightness doctor` output people can paste into issues
+- [x] T35 Compatibility reporting: a `monitor-dock-brightness doctor` output people can paste into issues

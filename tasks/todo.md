@@ -40,6 +40,8 @@ New tasks are added as they are discovered.
 - [ ] T24 Popover: contrast / volume, unsupported states, errors that lead to an action
 - [ ] T25 Brightness keys: media-key capture, display under the pointer
 - [ ] T26 HUD
+- [ ] T26a Volume keys → monitor speakers (VCP 0x62, mute 0x8D)
+- [ ] T26b Fine steps (⌥⇧) and all-displays (⌥) modifiers
 - [ ] T27 Settings window
 - [ ] T28 Sleep/wake, hot-plug and display reconfiguration
 - [ ] T29 Walk the core journey on real hardware; measure latency

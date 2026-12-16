@@ -50,9 +50,13 @@ M/Connect dock (Synaptics branch device) and a Samsung S65VC: brightness read, s
 | Launch at login | **In** | Expected of a menu bar utility |
 | Built-in display in the list | **In, read-only link** | One place for all screens; uses the system's own control |
 | CLI (`monitor-dock-brightness get/set/chg/list/doctor`) | **In** | Scripting, Shortcuts, and bug reports |
+| Volume keys → monitor speakers | **In** | macOS greys out volume for DisplayPort audio; same DDC channel (VCP 0x62), small |
+| Fine steps (⌥⇧ + key, quarter step) | **In** | Apple's own convention; one line of policy |
+| Adjust all external displays together (⌥ + key, or a setting) | **In** | Common multi-monitor wish; pure policy over existing channels |
 | Software dimming fallback | **Later** | Only for monitors with no DDC at all; adds overlay complexity |
 | Sync with built-in display / ambient light | **Out (v1)** | Lunar's territory; large surface, little gain |
-| Input switching, power, presets, schedules | **Out (v1)** | Feature creep; CLI covers power users |
+| Input switching, power, presets, schedules | **Out (v1)** | Feature creep; the CLI covers power users (any VCP code) |
+| Restore brightness after wake | **Out** | Monitors keep their own value; nothing to restore |
 | Resolution/HiDPI management | **Out** | Different product |
 
 ## Non-goals

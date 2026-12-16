@@ -28,11 +28,11 @@ New tasks are added as they are discovered.
 - [x] T15 `monitor-dock-brightness` CLI (list / get / set / chg), tested end to end over doubles
 
 ## Phase 4 — App design (each element its own piece of work)
-- [ ] T16 UI concepts: at least three options for the overall shape, one chosen with reasons
-- [ ] T17 Design: menu bar icon
-- [ ] T18 Design: the popover (display rows, sliders, states)
-- [ ] T19 Design: brightness-key HUD
-- [ ] T20 Design: settings + first-run permission flow
+- [x] T16 UI concepts: at least three options for the overall shape, one chosen with reasons
+- [x] T17 Design: menu bar icon
+- [x] T18 Design: the popover (display rows, sliders, states)
+- [x] T19 Design: brightness-key HUD
+- [x] T20 Design: settings + first-run permission flow
 - [ ] T21 Design: app icon
 
 ## Phase 5 — App build (one element per task)

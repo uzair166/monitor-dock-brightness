@@ -4,7 +4,7 @@ One task at a time. Each task is done only when it is verified (test, build or l
 New tasks are added as they are discovered.
 
 ## Phase 0 — Foundations
-- [ ] T1 Write the product spec (problem, users, core journey, scope, non-goals) — docs/SPEC.md
+- [x] T1 Write the product spec (problem, users, core journey, scope, non-goals) — docs/SPEC.md
 - [ ] T2 Decide the architecture (options weighed, choice recorded) — docs/ARCHITECTURE.md
 - [ ] T3 Engineering rules for this repo (adapted from the owner's principles) — AGENTS.md
 - [ ] T4 Package skeleton: SwiftPM targets, Swift 6 strict concurrency, check script, CI

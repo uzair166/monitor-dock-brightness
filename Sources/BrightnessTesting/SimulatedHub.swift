@@ -13,6 +13,8 @@ public final class SimulatedHub: SidebandBus {
         var window: [UInt8] = Array(repeating: 0, count: 48)
         var ready = false
         var loseReadyFlags = false
+        var replyLatencyPolls = 0
+        var pollsUntilReply = 0
         var requestsSeen = 0
         var failNextSends = 0
     }
@@ -26,6 +28,10 @@ public final class SimulatedHub: SidebandBus {
     }
 
     public var requestsSeen: Int { state.withLock { $0.requestsSeen } }
+
+    /// Delays each reply until the window has been polled `polls` times, like a real hub that takes a few
+    /// milliseconds to answer. A request sent meanwhile replaces the one still being answered.
+    public func replyAfter(polls: Int) { state.withLock { $0.replyLatencyPolls = polls } }
 
     /// Simulates macOS servicing the reply interrupt first: the ready flag never stays up.
     public func loseReadyFlags() { state.withLock { $0.loseReadyFlags = true } }
@@ -49,15 +55,24 @@ public final class SimulatedHub: SidebandBus {
             }
             guard let reply = Self.reply(to: Array(chunk.body), monitors: state.monitors) else { return false }
             state.pendingChunks = Self.chunks(of: reply, sequence: chunk.sequence)
-            Self.deliverNext(&state)
+            state.pollsUntilReply = state.replyLatencyPolls
+            if state.pollsUntilReply == 0 { Self.deliverNext(&state) }
             return false
         }
         if failed { throw .io(code: -1) }
     }
 
-    public func replyReady() throws(BusError) -> Bool { state.withLock { $0.ready } }
+    public func replyReady() throws(BusError) -> Bool { state.withLock { Self.poll(&$0).ready } }
 
-    public func readReply() throws(BusError) -> [UInt8] { state.withLock { $0.window } }
+    public func readReply() throws(BusError) -> [UInt8] { state.withLock { Self.poll(&$0).window } }
+
+    private static func poll(_ state: inout State) -> State {
+        if state.pollsUntilReply > 0 {
+            state.pollsUntilReply -= 1
+            if state.pollsUntilReply == 0 { deliverNext(&state) }
+        }
+        return state
+    }
 
     public func acknowledgeReply() throws(BusError) {
         state.withLock { state in

@@ -41,7 +41,7 @@ New tasks are added as they are discovered.
 - [x] T24 Popover: contrast / volume, unsupported states, errors that lead to an action
 - [x] T25 Brightness keys: media-key capture, display under the pointer
 - [x] T26 HUD
-- [x] T26a Volume keys → monitor speakers (VCP 0x62, mute 0x8D) — owner to confirm by ear with sound on the monitor
+- [x] T26a Volume keys → monitor speakers (VCP 0x62, mute 0x8D) — verified with sound routed to the monitor (volume ±1 step, mute toggles)
 - [x] T26b Fine steps (⌥⇧) and all-displays (⌃, since ⌥ is macOS's) modifiers
 - [ ] T26c Sync with the Mac's brightness (owner request, later): a Settings checkbox "Match the Mac's brightness".
   Options to weigh: (1) observe the built-in display's brightness via the private DisplayServices
@@ -51,7 +51,7 @@ New tasks are added as they are discovered.
   and auto-brightness). Also decide the mapping (same %, or an offset/curve calibrated by the user, since
   external panels are usually brighter at the same %) and pacing (auto-brightness changes slowly and often:
   coalescing + 100 ms pacing already cover it). Prototype (1), measure CPU at idle and latency.
-- [ ] T27 Settings window
+- [x] T27 Settings window
 - [ ] T28 Sleep/wake, hot-plug and display reconfiguration
 - [ ] T29 Walk the core journey on real hardware; measure latency
 

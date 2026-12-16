@@ -1,6 +1,7 @@
 import ApplicationServices
 import Combine
 import ServiceManagement
+import BrightnessKit
 import SwiftUI
 
 struct SettingsView: View {
@@ -10,6 +11,7 @@ struct SettingsView: View {
     @AppStorage("brightnessKeys") private var brightnessKeys = false
     @AppStorage("volumeKeys") private var volumeKeys = false
     @State private var trusted = AXIsProcessTrusted()
+    @State private var copied = false
     private let trustCheck = Timer.publish(every: 1, on: .main, in: .common).autoconnect()
 
     var body: some View {
@@ -43,11 +45,32 @@ struct SettingsView: View {
                         .font(.callout).foregroundStyle(.secondary)
                 }
             }
+            Section("About") {
+                LabeledContent("Version", value: BuildInfo.version)
+                Link("Project on GitHub", destination: URL(string: "https://github.com/uzair166/monitor-dock-brightness")!)
+                HStack {
+                    Button("Copy Diagnostics") { copyDiagnostics() }
+                    if copied { Text("Copied").font(.callout).foregroundStyle(.secondary) }
+                }
+                Text("Paste this into a GitHub issue if a monitor doesn't work. It has no serial numbers.")
+                    .font(.callout).foregroundStyle(.secondary)
+            }
         }
         .formStyle(.grouped)
         .onReceive(trustCheck) { _ in trusted = AXIsProcessTrusted() }
         .frame(width: 420)
         .fixedSize()
+    }
+
+    private func copyDiagnostics() {
+        Task.detached {
+            let report = Diagnostics.report()
+            await MainActor.run {
+                NSPasteboard.general.clearContents()
+                NSPasteboard.general.setString(report, forType: .string)
+                copied = true
+            }
+        }
     }
 
     private func setOpensAtLogin(_ enabled: Bool) {

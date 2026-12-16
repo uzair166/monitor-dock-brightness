@@ -32,7 +32,9 @@ public final class SidebandTunnel: Sendable {
     private let bus: any SidebandBus
     private let pause: any Pause
     private let sequence = OSAllocatedUnfairLock(initialState: SequenceBit.zero)
-    private let mailbox = OSAllocatedUnfairLock()
+    /// One lock for every tunnel in the process: a hub has a single mailbox, and tunnels are created per
+    /// catalog read, so a per-tunnel lock would let two exchanges interleave.
+    private static let mailbox = OSAllocatedUnfairLock()
 
     public init(bus: any SidebandBus, pause: any Pause = ThreadPause()) {
         self.bus = bus
@@ -70,7 +72,7 @@ public final class SidebandTunnel: Sendable {
                 defer { bit = bit.next }
                 return bit
             }
-            let outcome = mailbox.withLock { attempt(request, sequence: bit) }
+            let outcome = Self.mailbox.withLock { attempt(request, sequence: bit) }
             switch outcome {
             case .success(let body): return body
             case .failure(.rejected): throw .rejected

@@ -99,3 +99,11 @@ build used `MenuBarExtra`, and it could not be opened programmatically (for veri
 app"), gives no anchor to position the HUD, and no focus control. AppKit owns the item and popover; every
 view inside is SwiftUI. UI checks click the real icon with posted CoreGraphics events (`scripts/ui/`), the same
 input a person gives, and capture the popover window by number.
+
+### D12. One sideband mailbox lock per process
+"Copy Diagnostics" builds its own tunnel while the app's monitor queue may use another, and a hub has one
+mailbox. Measured with a simulated hub that takes several polls to answer: two tunnels reading brightness and
+contrast concurrently never returned a wrong value (D10's sequence/reply-type checks and the DDC reply's VCP
+code catch crossed replies), and a process-wide lock made no measurable time difference (1.02 s per 200
+reads either way). Kept the process-wide lock: it removes interleaving inside the app by construction at no
+cost. Separate processes (app + CLI) can't share it and rely on D10 plus retries.

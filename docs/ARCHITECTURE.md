@@ -92,3 +92,10 @@ chunk only when it is new by either signal AND decodes with valid CRCs, carries 
 this request type**, alternating sequence bits per request and retrying with the other bit on timeout.
 Implemented as the pure `SidebandExchange` state machine; the simulated hub reproduces all three behaviours
 (`loseReadyFlags()`), and the same contract passes on the simulator and on the real dock (5/5 runs).
+
+### D11. AppKit status item + popover, SwiftUI content
+Options: SwiftUI `MenuBarExtra` (window style); **`NSStatusItem` + `NSPopover` hosting SwiftUI**. The first
+build used `MenuBarExtra`, and it could not be opened programmatically (for verification, or from "reopen
+app"), gives no anchor to position the HUD, and no focus control. AppKit owns the item and popover; every
+view inside is SwiftUI. UI checks click the real icon with posted CoreGraphics events (`scripts/ui/`), the same
+input a person gives, and capture the popover window by number.

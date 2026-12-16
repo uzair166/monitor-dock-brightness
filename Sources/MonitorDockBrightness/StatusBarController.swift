@@ -1,0 +1,40 @@
+import AppKit
+import SwiftUI
+
+/// Owns the menu bar item and its popover (ARCHITECTURE D11: AppKit status item, SwiftUI content).
+@MainActor
+final class StatusBarController: NSObject {
+    private let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
+    private let popover = NSPopover()
+    private var visibility: NSKeyValueObservation?
+
+    override init() {
+        super.init()
+        popover.behavior = .transient
+        popover.animates = true
+        popover.contentViewController = NSHostingController(rootView: PopoverView())
+        if let button = item.button {
+            button.image = NSImage(systemSymbolName: "sun.max", accessibilityDescription: "Monitor Dock Brightness")
+            button.target = self
+            button.action = #selector(toggle)
+        }
+        visibility = UserDefaults.standard.observe(\.hideMenuBarIcon, options: [.initial, .new]) { [weak self] _, change in
+            MainActor.assumeIsolated { self?.item.isVisible = !(change.newValue ?? false) }
+        }
+    }
+
+    @objc private func toggle() {
+        popover.isShown ? popover.performClose(nil) : showPopover()
+    }
+
+    func showPopover() {
+        guard let button = item.button else { return }
+        NSApp.activate()
+        popover.show(relativeTo: button.bounds, of: button, preferredEdge: .minY)
+        popover.contentViewController?.view.window?.makeKey()
+    }
+}
+
+extension UserDefaults {
+    @objc dynamic var hideMenuBarIcon: Bool { bool(forKey: "hideMenuBarIcon") }
+}

@@ -4,3 +4,6 @@ build/
 *.xcodeproj
 .DS_Store
 vendor/
+npm/vendor/
+npm/README.md
+npm/*.tgz

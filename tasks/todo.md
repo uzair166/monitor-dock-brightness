@@ -43,7 +43,7 @@ New tasks are added as they are discovered.
 - [x] T26 HUD
 - [x] T26a Volume keys → monitor speakers (VCP 0x62, mute 0x8D) — verified with sound routed to the monitor (volume ±1 step, mute toggles)
 - [x] T26b Fine steps (⌥⇧) and all-displays (⌃, since ⌥ is macOS's) modifiers
-- [ ] T26c Sync with the Mac's brightness (owner request, later): a Settings checkbox "Match the Mac's brightness".
+- [x] T26c Sync with the Mac's brightness (owner request, later): a Settings checkbox "Match the Mac's brightness".
   Options to weigh: (1) observe the built-in display's brightness via the private DisplayServices
   `DisplayServicesGetBrightness` + its change notification (instant, private API, fail closed like D3);
   (2) poll CoreDisplay brightness every ~1 s (simple, laggy, wakes the CPU — against "idle cost zero");

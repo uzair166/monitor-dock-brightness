@@ -10,6 +10,8 @@ struct SettingsView: View {
     @State private var loginError: String?
     @AppStorage("brightnessKeys") private var brightnessKeys = false
     @AppStorage("volumeKeys") private var volumeKeys = false
+    @AppStorage("matchMacBrightness") private var matchMacBrightness = false
+    private let canMatch = DisplayServicesBrightness() != nil
     @State private var trusted = AXIsProcessTrusted()
     @State private var copied = false
     private let trustCheck = Timer.publish(every: 1, on: .main, in: .common).autoconnect()
@@ -27,6 +29,13 @@ struct SettingsView: View {
                     Text("Open Monitor Dock Brightness again to get back here.")
                         .font(.callout).foregroundStyle(.secondary)
                 }
+            }
+            Section("Brightness") {
+                Toggle("Match the Mac's brightness", isOn: $matchMacBrightness).disabled(!canMatch)
+                Text(canMatch
+                     ? "External monitors follow the built-in display: keys, Control Center and auto-brightness."
+                     : "Needs a Mac with a built-in display.")
+                    .font(.callout).foregroundStyle(.secondary)
             }
             Section("Keyboard") {
                 Toggle("Brightness keys control the display under the pointer", isOn: $brightnessKeys)

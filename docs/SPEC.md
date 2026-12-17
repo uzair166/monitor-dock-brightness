@@ -54,7 +54,7 @@ M/Connect dock (Synaptics branch device) and a Samsung S65VC: brightness read, s
 | Fine steps (⌥⇧ + key, quarter step) | **In** | Apple's own convention; one line of policy |
 | Adjust all external displays together (⌃ + key; ⌥ alone is macOS's "open Displays settings") | **In** | Common multi-monitor wish; pure policy over existing channels |
 | Software dimming fallback | **Later** | Only for monitors with no DDC at all; adds overlay complexity |
-| Sync with built-in display / ambient light | **Out (v1)** | Lunar's territory; large surface, little gain |
+| Match the Mac's brightness (checkbox) | **In** (owner request) | External monitors follow the built-in display, incl. auto-brightness; push-based (D13) |
 | Input switching, power, presets, schedules | **Out (v1)** | Feature creep; the CLI covers power users (any VCP code) |
 | Restore brightness after wake | **Out** | Monitors keep their own value; nothing to restore |
 | Resolution/HiDPI management | **Out** | Different product |

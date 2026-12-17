@@ -12,6 +12,7 @@ final class StatusBarController: NSObject {
     private(set) lazy var keys = KeyController(model: model)
     private let hud = LevelHUD()
     private lazy var displayChanges = DisplayChanges(model: model)
+    private lazy var sync = DisplayServicesBrightness().map { BrightnessSync(model: model, source: $0) }
     private var keySettings: [NSKeyValueObservation] = []
 
     override init() {
@@ -31,13 +32,23 @@ final class StatusBarController: NSObject {
             UserDefaults.standard.observe(\.volumeKeys, options: [.new]) { [weak self] _, _ in
                 MainActor.assumeIsolated { self?.keys.sync() }
             },
+            UserDefaults.standard.observe(\.matchMacBrightness, options: [.new]) { [weak self] _, change in
+                MainActor.assumeIsolated { self?.applySyncSetting(change.newValue ?? false) }
+            },
         ]
         keys.onLevelChange = { [hud] display, code, level in hud.show(code, level: level, on: display) }
         _ = displayChanges
-        Task { await model.refresh() }
+        Task {
+            await model.refresh()
+            applySyncSetting(UserDefaults.standard.matchMacBrightness)
+        }
         visibility = UserDefaults.standard.observe(\.hideMenuBarIcon, options: [.initial, .new]) { [weak self] _, change in
             MainActor.assumeIsolated { self?.item.isVisible = !(change.newValue ?? false) }
         }
+    }
+
+    private func applySyncSetting(_ enabled: Bool) {
+        if enabled { sync?.start() } else { sync?.stop() }
     }
 
     @objc private func toggle() {
@@ -56,4 +67,5 @@ extension UserDefaults {
     @objc dynamic var hideMenuBarIcon: Bool { bool(forKey: "hideMenuBarIcon") }
     @objc dynamic var brightnessKeys: Bool { bool(forKey: "brightnessKeys") }
     @objc dynamic var volumeKeys: Bool { bool(forKey: "volumeKeys") }
+    @objc dynamic var matchMacBrightness: Bool { bool(forKey: "matchMacBrightness") }
 }

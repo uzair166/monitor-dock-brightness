@@ -119,3 +119,11 @@ Settings window, so launch shows nothing (first launch and "open again" show the
 | 60 Hz slider drag, 31 values | 7–8 writes, ends on the last value 100–200 ms after release, 5/5 runs |
 | Idle | 0.0 % CPU over 30 s; 0.13 s CPU since launch; ~57 MB RSS |
 | Menu bar icon after launch | ~220 ms |
+
+### D13. Matching the Mac's brightness (owner request)
+Options: (1) DisplayServices' brightness change notifications (push, private API); (2) poll the built-in
+brightness every second (simple, but wakes the CPU and lags); (3) mirror only our own key presses (misses
+Control Center, the Touch Bar and auto-brightness). **Chosen: (1)**, resolved with `dlsym` and absent if
+missing (D3), so idle cost stays zero. Prototype on macOS 27: the notification carried the new value and
+arrived immediately. Mapping is the same percentage; bursts from auto-brightness go through each monitor's
+coalescing queue. Verified on hardware: Mac 0.6 → monitor 60 %, 0.2 → 20 %, nothing follows once off.

@@ -72,3 +72,10 @@ New tasks are added as they are discovered.
 - [x] T34 npm package — 0.1.0 and 0.2.0 published by the owner; verified from the registry (zip digest matches)
 - [x] T35 Compatibility reporting: a `monitor-dock-brightness doctor` output people can paste into issues
 - npm package shipped a stale 0.1.0 zip next to 0.2.0 (pack script now clears vendor/; size only, install was correct)
+
+## Found in owner testing (2026-12-17)
+- [ ] T36 Keys silently did nothing after installing the Homebrew build: Accessibility is tied to the signature,
+  so a differently signed copy (dev → Developer ID) had none, and macOS didn't re-show its prompt after a reset.
+  Fix: when keys are on but permission is missing, the popover shows a line + "Allow in System Settings" button
+  (opens the pane, explains the + button); Settings explains the macOS 27 pane name ("System & App Protection
+  Override"). Test with the trust state injected.

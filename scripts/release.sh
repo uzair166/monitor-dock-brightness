@@ -6,8 +6,22 @@ cd "${0:A:h:h}"
 version="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' Resources/Info.plist)"
 build_number="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleVersion' Resources/Info.plist)"
 bundle_id="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' Resources/Info.plist)"
-identity="$(security find-identity -v -p codesigning | grep 'Apple Development' | grep -v REVOKED | awk '{print $2; exit}')"
-team="$(security find-certificate -a -Z -c "Apple Development" -p 2>/dev/null | openssl x509 -noout -subject 2>/dev/null | sed -n 's/.*OU *= *\([A-Z0-9]\{10\}\).*/\1/p' | head -1)"
+# Developer ID export needs a paid membership; only paid teams have Apple Distribution certificates. The team is
+# the certificate's OU (the bracketed code in a Development certificate's name is a personal ID, not the team),
+# and the archive is signed with a development identity whose certificate has the same OU.
+cert_team() { security find-certificate -a -Z -p -c "$1" 2>/dev/null | awk -v h="$2" '
+    /^SHA-1 hash:/ { keep = ($3 == h) } keep { print } /END CERTIFICATE/ { if (keep) exit }' \
+    | openssl x509 -noout -subject -nameopt multiline 2>/dev/null | awk -F' = ' '/organizationalUnitName/ {print $2; exit}'; }
+valid="$(security find-identity -v -p codesigning | grep -v REVOKED)"
+team="${TEAM_ID:-}"
+if [[ -z "$team" ]]; then
+    hash="$(echo "$valid" | awk '/"Apple Distribution/ {print $2; exit}')"
+    [[ -n "$hash" ]] && team="$(cert_team "Apple Distribution" "$hash")"
+fi
+identity=""
+for hash in $(echo "$valid" | awk '/"Apple Development/ {print $2}'); do
+    [[ "$(cert_team "Apple Development" "$hash")" == "$team" ]] && { identity="$hash"; break; }
+done
 [[ -n "$identity" && -n "$team" ]] || { echo "no Apple Development identity/team found"; exit 1; }
 
 out="$PWD/build/release"

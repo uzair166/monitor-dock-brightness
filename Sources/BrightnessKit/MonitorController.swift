@@ -3,6 +3,8 @@ import Dispatch
 import Foundation
 import os
 
+private let log = Logger(subsystem: "io.github.uzair166.MonitorDockBrightness", category: "ddc")
+
 public protocol MonitorChannel: Sendable {
     func read(_ code: VCPCode) throws(TunnelError) -> VCPValue
     func write(_ code: VCPCode, _ value: UInt16) throws(TunnelError)
@@ -75,6 +77,7 @@ public final class MonitorController: Sendable {
     private func drain(_ code: VCPCode, _ value: UInt16) {
         var next: WriteCoalescer.Action = .send(code, value)
         while case .send(let code, let value) = next {
+            log.info("write VCP 0x\(String(code.rawValue, radix: 16), privacy: .public) = \(value, privacy: .public)")
             let result = paced { Result { () throws(TunnelError) in try channel.write(code, value) } }
             if case .failure(let error) = result { onWriteFailure(code, error) }
             next = coalescer.withLock { $0.finished() }

@@ -107,3 +107,6 @@ contrast concurrently never returned a wrong value (D10's sequence/reply-type ch
 code catch crossed replies), and a process-wide lock made no measurable time difference (1.02 s per 200
 reads either way). Kept the process-wide lock: it removes interleaving inside the app by construction at no
 cost. Separate processes (app + CLI) can't share it and rely on D10 plus retries.
+Follow-up: the SwiftUI `App` lifecycle was dropped too. Its `Settings` scene opened the Settings window at
+every launch of this menu-bar-only app. `main.swift` runs an AppKit delegate and a small controller owns the
+Settings window, so launch shows nothing (first launch and "open again" show the popover).

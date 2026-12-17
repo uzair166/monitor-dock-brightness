@@ -132,8 +132,9 @@ struct Notice: View {
 struct PopoverFooter: View {
     var body: some View {
         HStack {
-            SettingsLink { Text("Settings…") }
+            Button("Settings…") { SettingsWindow.shared.show() }
                 .buttonStyle(.borderless)
+                .keyboardShortcut(",")
             Spacer()
             Button("Quit") { NSApplication.shared.terminate(nil) }
                 .buttonStyle(.borderless)

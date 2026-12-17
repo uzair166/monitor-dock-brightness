@@ -71,3 +71,4 @@ New tasks are added as they are discovered.
 - [x] T33 Homebrew cask in uzair166/homebrew-tap (0.2.0; tap CI green for both casks on macos-15)
 - [x] T34 npm package — 0.1.0 and 0.2.0 published by the owner; verified from the registry (zip digest matches)
 - [x] T35 Compatibility reporting: a `monitor-dock-brightness doctor` output people can paste into issues
+- npm package shipped a stale 0.1.0 zip next to 0.2.0 (pack script now clears vendor/; size only, install was correct)

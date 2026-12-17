@@ -55,10 +55,14 @@ New tasks are added as they are discovered.
 - [x] T28 Sleep/wake, hot-plug and display reconfiguration (sleep/wake verified on hardware; unplug/replug needs the owner)
 - [x] T29 Walk the core journey on real hardware; measure latency
 
+## Waiting on the owner
+- [ ] Unplug and replug the dock once to confirm hot-plug recovery (T28)
+- [ ] `npm publish` from `npm/` (T34)
+
 ## Phase 6 — Ship
 - [x] T30 README (problem, how it works, compatibility, install), LICENSE, CONTRIBUTING, SECURITY
-- [ ] T31 Public GitHub repo + CI green
-- [ ] T32 Signed + notarized release ZIP
-- [ ] T33 Homebrew cask in uzair166/homebrew-tap
-- [ ] T34 npm package (launcher that installs the notarized app) — needs owner `npm login`
+- [x] T31 Public GitHub repo + CI green
+- [x] T32 Signed + notarized release ZIP
+- [x] T33 Homebrew cask in uzair166/homebrew-tap (installed/uninstalled locally; tap CI queued on macos-26)
+- [ ] T34 npm package — built, tested from a packed tarball; waiting on the owner to run `npm publish` (browser 2FA)
 - [x] T35 Compatibility reporting: a `monitor-dock-brightness doctor` output people can paste into issues

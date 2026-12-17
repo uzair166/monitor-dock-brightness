@@ -110,3 +110,12 @@ cost. Separate processes (app + CLI) can't share it and rely on D10 plus retries
 Follow-up: the SwiftUI `App` lifecycle was dropped too. Its `Settings` scene opened the Settings window at
 every launch of this menu-bar-only app. `main.swift` runs an AppKit delegate and a small controller owns the
 Settings window, so launch shows nothing (first launch and "open again" show the popover).
+
+## Measured performance (M4 Pro, Samsung S65VC behind a Humanscale M/Connect dock)
+| What | Result |
+|---|---|
+| Route probe (direct attempt fails, tunnel answers) | ~90 ms (was 251 ms before tuning) |
+| `monitor-dock-brightness get brightness` end to end | ~185 ms |
+| 60 Hz slider drag, 31 values | 7–8 writes, ends on the last value 100–200 ms after release, 5/5 runs |
+| Idle | 0.0 % CPU over 30 s; 0.13 s CPU since launch; ~57 MB RSS |
+| Menu bar icon after launch | ~220 ms |

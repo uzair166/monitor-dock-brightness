@@ -99,7 +99,7 @@ public final class SimulatedHub: SidebandBus {
                   let length = reader.next(), let request = reader.take(Int(length)),
                   reader.next() != nil, reader.next() == 0x37, let readLength = reader.next() else { return nil }
             let port = HubPort(portByte >> 4)
-            guard let monitor = monitors[port] else { return [0x80 | 0x22] + Array(repeating: 0, count: 17) }
+            guard let monitor = monitors[port] else { return [UInt8(0x80 | 0x22)] + [UInt8](repeating: 0, count: 17) }
             monitor.receive(request)
             let data = monitor.read(count: Int(readLength))
             return [0x22, port.number, UInt8(data.count)] + data
@@ -107,7 +107,7 @@ public final class SimulatedHub: SidebandBus {
             guard let portByte = reader.next(), reader.next() == 0x37, let length = reader.next(),
                   let request = reader.take(Int(length)) else { return nil }
             let port = HubPort(portByte >> 4)
-            guard let monitor = monitors[port] else { return [0x80 | 0x23] + Array(repeating: 0, count: 17) }
+            guard let monitor = monitors[port] else { return [UInt8(0x80 | 0x23)] + [UInt8](repeating: 0, count: 17) }
             monitor.receive(request)
             return [0x23, port.number]
         default:

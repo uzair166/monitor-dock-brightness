@@ -9,6 +9,7 @@ final class DisplayChanges {
     private static let settleAfterWake: TimeInterval = 3.0
 
     private let model: DisplaysModel
+    var onChange: (() -> Void)?
     private var pending: DispatchWorkItem?
     private var observers: [NSObjectProtocol] = []
 
@@ -27,6 +28,7 @@ final class DisplayChanges {
         pending?.cancel()
         let work = DispatchWorkItem { [weak self] in
             guard let self else { return }
+            self.onChange?()
             Task { await self.model.refresh(reprobe: true) }
         }
         pending = work

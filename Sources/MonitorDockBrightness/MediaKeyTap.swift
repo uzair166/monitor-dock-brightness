@@ -1,4 +1,5 @@
 import AppKit
+import os
 import ApplicationServices
 import BrightnessCore
 
@@ -23,7 +24,19 @@ final class MediaKeyTap {
         _ = AXIsProcessTrustedWithOptions(["AXTrustedCheckOptionPrompt": true] as CFDictionary)
     }
 
-    var isRunning: Bool { tap.map(CGEvent.tapIsEnabled) ?? false }
+    var isRunning: Bool { tap.map { CFMachPortIsValid($0) && CGEvent.tapIsEnabled(tap: $0) } ?? false }
+
+    /// Makes sure the tap still receives events: re-enables it, or re-creates it if macOS invalidated it.
+    func ensureRunning() {
+        guard let tap, !isRunning else { return }
+        Logger(subsystem: "io.github.uzair166.MonitorDockBrightness", category: "keys").info("event tap not running; restoring")
+        if CFMachPortIsValid(tap) {
+            CGEvent.tapEnable(tap: tap, enable: true)
+        } else {
+            stop()
+            start()
+        }
+    }
 
     @discardableResult
     func start() -> Bool {
@@ -51,6 +64,7 @@ final class MediaKeyTap {
     /// Whether to swallow the event.
     fileprivate func shouldConsume(_ type: CGEventType, _ press: MediaKeyPress?) -> Bool {
         if type == .tapDisabledByTimeout || type == .tapDisabledByUserInput {
+            Logger(subsystem: "io.github.uzair166.MonitorDockBrightness", category: "keys").info("event tap was disabled by macOS; re-enabling")
             if let tap { CGEvent.tapEnable(tap: tap, enable: true) }
             return false
         }

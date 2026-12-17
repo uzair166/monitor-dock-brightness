@@ -55,14 +55,19 @@ New tasks are added as they are discovered.
 - [x] T28 Sleep/wake, hot-plug and display reconfiguration (sleep/wake verified on hardware; unplug/replug needs the owner)
 - [x] T29 Walk the core journey on real hardware; measure latency
 
-## Waiting on the owner
-- [ ] Unplug and replug the dock once to confirm hot-plug recovery (T28)
-- [ ] `npm publish` from `npm/` (T34)
+## Owner checks
+- [x] Dock unplug/replug: keys and slider recover (second replug, with logging: press logged and applied).
+  The first replug left keys unresponsive in a build without logging; not reproduced since. Key presses and
+  decisions are now logged, and the event tap is re-validated after every display change.
+- [x] npm publish (T34)
+
+## Next release
+- Event-tap re-validation after display changes and key-path logging (in main, not yet in 0.2.0)
 
 ## Phase 6 — Ship
 - [x] T30 README (problem, how it works, compatibility, install), LICENSE, CONTRIBUTING, SECURITY
 - [x] T31 Public GitHub repo + CI green
 - [x] T32 Signed + notarized release ZIP
-- [x] T33 Homebrew cask in uzair166/homebrew-tap (installed/uninstalled locally; tap CI queued on macos-26)
-- [ ] T34 npm package — built, tested from a packed tarball; waiting on the owner to run `npm publish` (browser 2FA)
+- [x] T33 Homebrew cask in uzair166/homebrew-tap (0.2.0; tap CI green for both casks on macos-15)
+- [x] T34 npm package — 0.1.0 and 0.2.0 published by the owner; verified from the registry (zip digest matches)
 - [x] T35 Compatibility reporting: a `monitor-dock-brightness doctor` output people can paste into issues

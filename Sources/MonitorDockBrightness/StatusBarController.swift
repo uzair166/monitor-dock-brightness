@@ -37,7 +37,7 @@ final class StatusBarController: NSObject {
             },
         ]
         keys.onLevelChange = { [hud] display, code, level in hud.show(code, level: level, on: display) }
-        _ = displayChanges
+        displayChanges.onChange = { [weak self] in self?.keys.ensureListening() }
         Task {
             await model.refresh()
             applySyncSetting(UserDefaults.standard.matchMacBrightness)

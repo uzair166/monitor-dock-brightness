@@ -1,6 +1,9 @@
 import AppKit
 import BrightnessCore
 import BrightnessKit
+import os
+
+private let log = Logger(subsystem: "io.github.uzair166.MonitorDockBrightness", category: "keys")
 
 /// Connects the media keys to the display model: decides with `KeyRouting` and applies the result.
 @MainActor
@@ -39,6 +42,11 @@ final class KeyController {
         tap?.start()
     }
 
+    /// Called after display changes and wake: the key listener must survive them.
+    func ensureListening() {
+        tap?.ensureRunning()
+    }
+
     private func waitForTrust() {
         trustPoll?.invalidate()
         trustPoll = Timer.scheduledTimer(withTimeInterval: 1, repeats: true) { [weak self] _ in
@@ -58,7 +66,9 @@ final class KeyController {
         let context = KeyContext(brightnessKeysEnabled: brightnessKeysEnabled, volumeKeysEnabled: volumeKeysEnabled,
                                  pointerDisplay: Self.displayUnderPointer(),
                                  controllableDisplays: model.controllableDisplays, audioMonitor: audioMonitor)
-        switch KeyRouting.decide(key, modifiers: modifiers, context: context) {
+        let decision = KeyRouting.decide(key, modifiers: modifiers, context: context)
+        log.info("key \(String(describing: key), privacy: .public) pointer \(String(describing: context.pointerDisplay), privacy: .public) controllable \(context.controllableDisplays.sorted(), privacy: .public) -> \(String(describing: decision), privacy: .public)")
+        switch decision {
         case .passThrough:
             return false
         case .adjust(let code, let percent, let displays):

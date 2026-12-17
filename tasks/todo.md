@@ -56,7 +56,7 @@ New tasks are added as they are discovered.
 - [x] T29 Walk the core journey on real hardware; measure latency
 
 ## Phase 6 — Ship
-- [ ] T30 README (problem, how it works, compatibility, install), LICENSE, CONTRIBUTING, SECURITY
+- [x] T30 README (problem, how it works, compatibility, install), LICENSE, CONTRIBUTING, SECURITY
 - [ ] T31 Public GitHub repo + CI green
 - [ ] T32 Signed + notarized release ZIP
 - [ ] T33 Homebrew cask in uzair166/homebrew-tap

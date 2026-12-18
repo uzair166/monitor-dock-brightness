@@ -1,6 +1,6 @@
 {
   "name": "monitor-dock-brightness",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "Control your external monitor's real brightness from your Mac, even through a USB-C dock or hub",
   "license": "MIT",
   "type": "module",

@@ -79,3 +79,5 @@ New tasks are added as they are discovered.
   Fix: when keys are on but permission is missing, the popover shows a line + "Allow in System Settings" button
   (opens the pane, explains the + button); Settings explains the macOS 27 pane name ("System & App Protection
   Override"). Test with the trust state injected.
+- [x] T37 Dim below 0 % (owner request): the brightness slider and keys continue past the backlight's minimum
+  into software dimming (gamma, not an overlay), only once the backlight is at 0. Options weighed in D14.

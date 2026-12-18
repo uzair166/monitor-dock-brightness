@@ -127,3 +127,13 @@ Control Center, the Touch Bar and auto-brightness). **Chosen: (1)**, resolved wi
 missing (D3), so idle cost stays zero. Prototype on macOS 27: the notification carried the new value and
 arrived immediately. Mapping is the same percentage; bursts from auto-brightness go through each monitor's
 coalescing queue. Verified on hardware: Mac 0.6 → monitor 60 %, 0.2 → 20 %, nothing follows once off.
+
+### D14. Dimming below the backlight's minimum (owner request)
+Options: a black overlay window (blocks or complicates clicks, screenshots and full-screen apps; a classic
+"dimmer" app trick), the gamma/colour-curve table (what the GPU sends; no windows involved), or lowering
+contrast over DDC (hardware, but small range). **Chosen: gamma**, scaling the display's current curve so a
+calibrated profile keeps its shape. The slider and keys run −100…100: 0…100 is the backlight; below 0 the
+backlight sits at its minimum and the picture scales linearly to pure black at −100 (owner: "like you can't
+see anything"). Key steps stop at 0 when crossing it. Verified: macOS restores the curve when the process exits,
+so a crash can't leave a screen dark; another process can read the change, which is how it was measured.
+Below 0 is app-only: the CLI can't hold a curve after it exits.

@@ -70,7 +70,7 @@ private struct HUDView: View {
             GeometryReader { geometry in
                 ZStack(alignment: .leading) {
                     Capsule().fill(.primary.opacity(0.15))
-                    Capsule().fill(.primary).frame(width: geometry.size.width * state.level / 100)
+                    Capsule().fill(.primary).frame(width: geometry.size.width * max(state.level, 0) / 100)
                 }
             }
             .frame(height: 6)
@@ -86,7 +86,7 @@ private struct HUDView: View {
     private var icon: String {
         switch state.code {
         case .volume: state.level == 0 ? "speaker.slash.fill" : "speaker.wave.2.fill"
-        default: "sun.max.fill"
+        default: state.level < 0 ? "moon.fill" : "sun.max.fill"
         }
     }
 }

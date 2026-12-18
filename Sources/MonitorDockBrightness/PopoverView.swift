@@ -43,7 +43,8 @@ struct DisplayRowView: View {
                     .disabled(true).redacted(reason: .placeholder)
             case .ready(let brightness):
                 FeatureSlider(value: Binding(get: { brightness }, set: { model.setBrightness($0, for: row.id) }),
-                              label: "\(row.name) brightness", low: "sun.min", high: "sun.max")
+                              label: "\(row.name) brightness", low: brightness < 0 ? "moon.fill" : "sun.min",
+                              high: "sun.max", range: Dimming.lowest...100)
                 ExtrasDisclosure(row: row, model: model)
             case .lost:
                 Notice(text: "The monitor stopped answering.", action: "Try Again") {
@@ -98,16 +99,17 @@ struct FeatureSlider: View {
     let label: String
     let low: String
     let high: String
+    var range: ClosedRange<Double> = 0...100
 
     var body: some View {
         HStack(spacing: 8) {
             Image(systemName: low).foregroundStyle(.secondary).frame(width: 16).accessibilityHidden(true)
-            Slider(value: $value, in: 0...100)
+            Slider(value: $value, in: range)
                 .controlSize(.small)
                 .accessibilityLabel(label)
-                .accessibilityValue("\(Int(value.rounded())) percent")
+                .accessibilityValue(value < 0 ? "dimmed below minimum, \(Int(-value.rounded())) percent" : "\(Int(value.rounded())) percent")
             Image(systemName: high).foregroundStyle(.secondary).frame(width: 16).accessibilityHidden(true)
-            Text("\(Int(value.rounded()))%")
+            Text(value < 0 ? "−\(Int(-value.rounded()))%" : "\(Int(value.rounded()))%")
                 .font(.callout.monospacedDigit())
                 .foregroundStyle(.secondary)
                 .frame(width: 38, alignment: .trailing)

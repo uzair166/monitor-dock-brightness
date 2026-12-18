@@ -39,6 +39,8 @@ Directly connected monitors use the ordinary DDC route, so the app works for the
 - Volume and mute keys drive the monitor's speakers when sound plays through it
 - **Match the Mac's brightness**: turn it on and your monitors follow the built-in display, including
   Control Center and auto-brightness
+- **Dim below 0 %** for night use: past the backlight's minimum, the slider and keys keep darkening the
+  picture, down to pure black (undone the moment you raise it or quit)
 - A command-line tool for scripts and Shortcuts
 - No polling: the app does nothing while you're not using it (0 % CPU at idle)
 

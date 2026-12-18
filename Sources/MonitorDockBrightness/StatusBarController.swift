@@ -8,7 +8,7 @@ final class StatusBarController: NSObject {
     private let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
     private let popover = NSPopover()
     private var visibility: NSKeyValueObservation?
-    let model = DisplaysModel(catalog: SystemDisplayCatalog())
+    let model = DisplaysModel(catalog: SystemDisplayCatalog(), dimmer: GammaDimmer())
     private(set) lazy var keys = KeyController(model: model)
     private let hud = LevelHUD()
     private lazy var displayChanges = DisplayChanges(model: model)

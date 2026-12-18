@@ -1,6 +1,9 @@
 import BrightnessCore
 import CoreGraphics
 import Observation
+import os
+
+private let log = Logger(subsystem: "io.github.uzair166.MonitorDockBrightness", category: "model")
 
 public enum RowState: Equatable, Sendable {
     case reading
@@ -46,13 +49,18 @@ public final class DisplaysModel {
     /// the CLI or another app may have changed it. Repeats within a burst of presses use the fresh value.
     static let staleAfter = Duration.seconds(2)
 
+    @ObservationIgnored private let dimmer: (any PictureDimmer)?
+    /// Software dimming below the backlight's minimum, per display (−50…0; 0 = none). See `Dimming`.
+    @ObservationIgnored private var dimLevels: [CGDirectDisplayID: Double] = [:]
     @ObservationIgnored private let catalog: any DisplayCatalog
     @ObservationIgnored private let pause: any Pause
     @ObservationIgnored private let clock: any MonitorClock
     @ObservationIgnored private var connections: [CGDirectDisplayID: Connection] = [:]
     @ObservationIgnored private var unreachable: [CGDirectDisplayID: Unreachable] = [:]
 
-    public init(catalog: any DisplayCatalog, pause: any Pause = ThreadPause(), clock: any MonitorClock = SystemMonitorClock()) {
+    public init(catalog: any DisplayCatalog, pause: any Pause = ThreadPause(), clock: any MonitorClock = SystemMonitorClock(),
+                dimmer: (any PictureDimmer)? = nil) {
+        self.dimmer = dimmer
         self.catalog = catalog
         self.pause = pause
         self.clock = clock
@@ -84,9 +92,11 @@ public final class DisplaysModel {
         for display in displays {
             guard let connection = connections[display.id] else { continue }
             let value = try? await connection.controller.read(.brightness)
+            if let value, value.current > 0 { undim(display.id) }
+            let dimmed = dimLevels[display.id]
             update(display.id) { row in
                 guard let value else { return row.state = .lost }
-                row.state = .ready(brightness: Double(VCPScale(maximum: value.maximum).percent(fromRaw: value.current)))
+                row.state = .ready(brightness: dimmed ?? Double(VCPScale(maximum: value.maximum).percent(fromRaw: value.current)))
             }
             if let value { remember(value, .brightness, display.id) }
         }
@@ -104,8 +114,32 @@ public final class DisplaysModel {
         update(id) { $0.extras = extras }
     }
 
-    public func setBrightness(_ percent: Double, for id: CGDirectDisplayID) {
-        set(.brightness, percent, for: id)
+    /// The brightness slider: 0…100 is the backlight, below 0 dims the picture (backlight at its minimum).
+    public func setBrightness(_ level: Double, for id: CGDirectDisplayID) {
+        log.info("setBrightness \(level, privacy: .public) display \(id, privacy: .public) dimmer \(self.dimmer != nil, privacy: .public)")
+        let level = dimmer == nil ? max(level, 0) : Dimming.clamp(level)
+        if level < 0 {
+            dimTo(level, for: id)
+        } else {
+            undim(id)
+            set(.brightness, level, for: id)
+        }
+    }
+
+    private func dimTo(_ level: Double, for id: CGDirectDisplayID) {
+        guard connections[id]?.known[.brightness] != nil else {
+            return log.info("dimTo skipped: brightness not known for \(id, privacy: .public)")
+        }
+        log.info("dimTo \(level, privacy: .public) factor \(Dimming.pictureFactor(level: level), privacy: .public)")
+        apply(.brightness, 0, for: id)
+        dimLevels[id] = level
+        dimmer?.dim(id, to: Dimming.pictureFactor(level: level))
+        update(id) { $0.state = .ready(brightness: level) }
+    }
+
+    private func undim(_ id: CGDirectDisplayID) {
+        guard dimLevels.removeValue(forKey: id) != nil else { return }
+        dimmer?.dim(id, to: 1)
     }
 
     /// Moves a feature to `percent` (a slider position). The row shows the value the monitor will have.
@@ -148,6 +182,13 @@ public final class DisplaysModel {
                 remember(value, code, id)
             }
             guard let known = connections[id]?.known[code] else { continue }
+            let dimmed = dimLevels[id] ?? 0
+            if code == .brightness, dimmer != nil, dimmed < 0 || (known.lastRaw == 0 && percent < 0) {
+                let next = Dimming.step(from: dimmed, by: percent)
+                if next < 0 { dimTo(next, for: id) } else { undim(id); update(id) { $0.state = .ready(brightness: 0) } }
+                levels[id] = next
+                continue
+            }
             levels[id] = apply(code, known.scale.raw(known.lastRaw, steppedBy: percent), for: id)
         }
         return levels

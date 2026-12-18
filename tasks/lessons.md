@@ -14,3 +14,9 @@ screen, next to the Dock; it activated Finder. Earlier, moving the pointer with 
 on the external screen.
 **Rule:** UI scripts click only at coordinates read from the app's own windows or status item. Dismiss with
 the keyboard (Escape), move the pointer with `scripts/ui/move.swift`, never "click somewhere empty".
+
+## 2026-12-18 — A failed target lookup must stop the script, never click a default
+**What happened:** `open-popover.sh` couldn't find the menu bar icon (Accessibility lookup failed), kept going
+with empty coordinates and clicked (0, 0): the Apple menu on the owner's MacBook screen.
+**Rule:** every UI script validates the coordinates it is about to click and exits if they're missing or
+zero-sized. Clicks only ever go to positions read from the app under test.

@@ -184,7 +184,7 @@ public final class DisplaysModel {
             guard let known = connections[id]?.known[code] else { continue }
             let dimmed = dimLevels[id] ?? 0
             if code == .brightness, dimmer != nil, dimmed < 0 || (known.lastRaw == 0 && percent < 0) {
-                let next = Dimming.step(from: dimmed, by: percent)
+                let next = Dimming.keyStep(from: dimmed, by: percent)
                 if next < 0 { dimTo(next, for: id) } else { undim(id); update(id) { $0.state = .ready(brightness: 0) } }
                 levels[id] = next
                 continue

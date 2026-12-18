@@ -11,11 +11,21 @@ public enum Dimming {
         return 1 - (level / lowest) * (1 - darkestPicture)
     }
 
-    /// The share of a bar or slider given to the night (dimming) zone, on the left. The backlight keeps the
-    /// rest, so normal steps stay as wide as before; down always empties the bar, and empty is pure black.
-    public static let nightZone = 0.25
+    /// The share of a bar or slider given to the night (dimming) zone, on the left. Down always empties the bar,
+    /// and empty is pure black.
+    public static let nightZone = 1.0 / 3
+    /// (1 − nightZone) / nightZone × 100 / −lowest, kept exact so levels don't drift (tests prove the
+    /// resulting steps are equal on the bar).
+    static let nightStepScale = 2.0
 
     /// Where `level` sits on a 0…1 bar: 0 = pure black, `nightZone` = backlight minimum, 1 = full backlight.
+    /// A keyboard step. In the night zone the step is scaled so every press moves the bar the same distance as
+    /// a backlight step (the night zone packs 100 levels into a third of the bar): 8 presses reach pure black.
+    public static func keyStep(from level: Double, by delta: Double) -> Double {
+        let inNight = level < 0 || (level == 0 && delta < 0)
+        return step(from: level, by: inNight ? delta * nightStepScale : delta)
+    }
+
     public static func barPosition(level: Double) -> Double {
         let level = clamp(level)
         return level < 0

@@ -45,11 +45,11 @@ final class RecordingDimmer: PictureDimmer {
         let (model, monitor, dimmer) = await Self.setup(current: 3)
         var levels: [Double] = []
         for _ in 0..<3 { levels.append(await model.adjust(.brightness, by: -KeyRouting.step, displays: [3])[3] ?? .nan) }
-        #expect(levels == [0, -6.25, -12.5])
+        #expect(levels == [0, -12.5, -25])
         #expect(dimmer.factor(3) < 1)
         for _ in 0..<2 { levels.append(await model.adjust(.brightness, by: KeyRouting.step, displays: [3])[3] ?? .nan) }
         await model.settle()
-        #expect(levels.suffix(2) == [-6.25, 0])
+        #expect(levels.suffix(2) == [-12.5, 0])
         #expect(dimmer.factor(3) == 1)
         #expect(monitor.value(of: .brightness)?.current == 0)
     }

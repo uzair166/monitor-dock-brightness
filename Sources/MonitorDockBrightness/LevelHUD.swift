@@ -68,10 +68,19 @@ private struct HUDView: View {
         HStack(spacing: 12) {
             Image(systemName: icon).font(.system(size: 15, weight: .medium)).frame(width: 20)
             GeometryReader { geometry in
+                let width = geometry.size.width
+                let isBrightness = state.code == .brightness
+                let filled = width * (isBrightness ? Dimming.barPosition(level: state.level) : state.level / 100)
+                let night = isBrightness ? width * Dimming.nightZone : 0
                 ZStack(alignment: .leading) {
-                    Capsule().fill(.primary.opacity(0.15))
-                    Capsule().fill(.primary).frame(width: geometry.size.width * max(state.level, 0) / 100)
+                    Rectangle().fill(.primary.opacity(0.15))
+                    Rectangle().fill(.primary.opacity(0.5)).frame(width: min(filled, night))
+                    Rectangle().fill(.primary).frame(width: max(filled - night, 0)).offset(x: night)
+                    if isBrightness {
+                        Rectangle().fill(.background.opacity(0.6)).frame(width: 1.5).offset(x: night - 0.75)
+                    }
                 }
+                .clipShape(Capsule())
             }
             .frame(height: 6)
             .animation(.easeOut(duration: 0.12), value: state.level)

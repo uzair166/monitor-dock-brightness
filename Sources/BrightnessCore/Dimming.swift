@@ -11,6 +11,25 @@ public enum Dimming {
         return 1 - (level / lowest) * (1 - darkestPicture)
     }
 
+    /// The share of a bar or slider given to the night (dimming) zone, on the left. The backlight keeps the
+    /// rest, so normal steps stay as wide as before; down always empties the bar, and empty is pure black.
+    public static let nightZone = 0.25
+
+    /// Where `level` sits on a 0…1 bar: 0 = pure black, `nightZone` = backlight minimum, 1 = full backlight.
+    public static func barPosition(level: Double) -> Double {
+        let level = clamp(level)
+        return level < 0
+            ? nightZone * (1 - level / lowest)
+            : nightZone + (1 - nightZone) * level / 100
+    }
+
+    public static func level(barPosition position: Double) -> Double {
+        let position = min(max(position.isFinite ? position : nightZone, 0), 1)
+        return position < nightZone
+            ? lowest * (1 - position / nightZone)
+            : (position - nightZone) / (1 - nightZone) * 100
+    }
+
     public static func backlightPercent(level: Double) -> Double { max(clamp(level), 0) }
 
     public static func clamp(_ level: Double) -> Double {

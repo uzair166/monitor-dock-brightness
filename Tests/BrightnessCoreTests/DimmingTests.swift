@@ -32,3 +32,29 @@ import BrightnessCore
         #expect(Dimming.step(from: -3, by: 6.25) == 0)
     }
 }
+
+extension DimmingTests {
+    @Test(arguments: [(100.0, 1.0), (0.0, 0.25), (-100.0, 0.0), (50.0, 0.625), (-50.0, 0.125)])
+    func barPositionGivesTheNightZoneTheLeftQuarter(level: Double, position: Double) {
+        #expect(abs(Dimming.barPosition(level: level) - position) < 0.0001)
+    }
+
+    @Test func barPositionAndLevelRoundTrip() {
+        for tenth in -1000...1000 {
+            let level = Double(tenth) / 10
+            #expect(abs(Dimming.level(barPosition: Dimming.barPosition(level: level)) - level) < 0.0001)
+        }
+    }
+
+    @Test func everyStepDownEmptiesTheBarFurther() {
+        var level = 100.0
+        var position = Dimming.barPosition(level: level)
+        while level > Dimming.lowest {
+            level = Dimming.step(from: level, by: -6.25)
+            let next = Dimming.barPosition(level: level)
+            #expect(next < position)
+            position = next
+        }
+        #expect(position == 0)
+    }
+}

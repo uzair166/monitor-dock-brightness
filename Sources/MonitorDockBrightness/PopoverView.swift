@@ -44,7 +44,7 @@ struct DisplayRowView: View {
             case .ready(let brightness):
                 FeatureSlider(value: Binding(get: { brightness }, set: { model.setBrightness($0, for: row.id) }),
                               label: "\(row.name) brightness", low: brightness < 0 ? "moon.fill" : "sun.min",
-                              high: "sun.max", range: Dimming.lowest...100)
+                              high: "sun.max", trackPosition: (Dimming.barPosition(level:), Dimming.level(barPosition:)))
                 ExtrasDisclosure(row: row, model: model)
             case .lost:
                 Notice(text: "The monitor stopped answering.", action: "Try Again") {
@@ -99,12 +99,15 @@ struct FeatureSlider: View {
     let label: String
     let low: String
     let high: String
-    var range: ClosedRange<Double> = 0...100
+    /// Maps the value to and from a 0…1 track position (brightness gives its left quarter to dimming).
+    var trackPosition: ((Double) -> Double, (Double) -> Double)? = nil
 
     var body: some View {
         HStack(spacing: 8) {
             Image(systemName: low).foregroundStyle(.secondary).frame(width: 16).accessibilityHidden(true)
-            Slider(value: $value, in: range)
+            Slider(value: trackPosition.map { map in
+                Binding(get: { map.0(value) }, set: { value = map.1($0) })
+            } ?? Binding(get: { value / 100 }, set: { value = $0 * 100 }), in: 0...1)
                 .controlSize(.small)
                 .accessibilityLabel(label)
                 .accessibilityValue(value < 0 ? "dimmed below minimum, \(Int(-value.rounded())) percent" : "\(Int(value.rounded())) percent")
